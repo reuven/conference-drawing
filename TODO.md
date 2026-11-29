@@ -56,7 +56,7 @@ Approved by Reuven, 2026-11-26.
 - [x] 9. Say that a chosen logo/cover must be picked again after a failed save
 - [x] 10. Admin links to the booth: conference page (booth, flyer, entry page) and a Booth link in the header
 - [x] 5. Release v0.2.1 (CI gate on the branch, mutmut on timezones.py, tag v0.2.1 on 9e7536e)
-- [ ] 11. Upgrade wp2 to v0.2.1 when Reuven is ready (he's testing on localhost first)
+- [x] 11. Upgrade wp2 (skipped 0.2.1; went straight to 0.3.0 on 2026-11-26)
 
 ## Docs split into four guides (no release)
 
@@ -83,7 +83,7 @@ Plan: `docs/superpowers/plans/2026-11-26-helpers-and-generic-defaults.md`
 - [x] 6. Newsletter names, hidden-when-empty checkbox, neutral defaults, no default questions
 - [x] 7. e2e helper flow, docs, mutmut on access.py, version 0.3.0
 - [x] Release v0.3.0 (CI gate on the branch, tag)
-- [ ] Upgrade wp2 when Reuven is ready
+- [x] Upgrade wp2 (0.3.0 on 2026-11-26; 0.4.0 on 2026-11-29)
 
 ## v0.4.0 — security hardening before the public announcement
 
