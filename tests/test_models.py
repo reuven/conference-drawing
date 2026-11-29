@@ -574,3 +574,29 @@ def test_entries_per_network_per_hour_defaults_to_60_and_allows_zero(
     c.entries_per_network_per_hour = -1
     with pytest.raises(ValidationError):
         c.full_clean()
+
+
+def test_prize_reads_row_stored_by_0_4(conference_factory: Factory) -> None:
+    """0.5 renames Book to Prize in code only: a 0.4 row and picture still load."""
+    from django.db import connection
+
+    from conference_drawing.raffle.models import Prize
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO raffle_book (title, cover, link) VALUES (%s, %s, %s)",
+            ["T", "covers/abc.png", ""],
+        )
+    prize = Prize.objects.get(title="T")
+    assert prize.image.name == "covers/abc.png"
+
+    drawing = Drawing.objects.create(
+        conference=conference_factory(),
+        scheduled_at=datetime.datetime.now(datetime.UTC),
+    )
+    line = PrizeLine.objects.create(
+        drawing=drawing, prize=prize, kind=PrizeLine.Kind.PHYSICAL
+    )
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT book_id FROM raffle_prizeline WHERE id = %s", [line.pk])
+        assert cursor.fetchone() == (prize.pk,)
