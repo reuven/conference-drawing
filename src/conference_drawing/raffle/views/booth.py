@@ -95,7 +95,7 @@ class SlotView:
 
 @dataclass
 class LineView:
-    """A prize line (one book) and its copies."""
+    """A prize line (one prize) and its copies."""
 
     line: PrizeLine
     slots: list[SlotView]
@@ -553,7 +553,7 @@ def _act(
 @require_POST
 @_refresh_on_404
 def claim(request: HttpRequest, pk: int) -> HttpResponse:
-    """The winner came to the booth and took the book."""
+    """The winner came to the booth and took the prize."""
     return _act(request, pk, lambda p: mark_claimed(p, now=timezone.now()))
 
 

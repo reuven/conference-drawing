@@ -38,7 +38,7 @@ MAX_ATTEMPTS = 8
 # Floor for a throttled job's wait, so `Retry-After: 0` cannot hot-loop.
 MIN_THROTTLE_WAIT = 5.0
 # Each request is cut off after DEADLINE_SECONDS (30 s) and a job makes one
-# request (wrap-up queues at most 1000 subscribers per job), so this covers it.
+# request (wrap-up queues at most 1000 subscribers per job), so this is enough.
 LEASE = datetime.timedelta(minutes=2)
 
 

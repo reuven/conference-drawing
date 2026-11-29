@@ -1,4 +1,4 @@
-"""The printable booth flyer: QR code to the entry page, books, schedule, rule."""
+"""The printable booth flyer: QR code to the entry page, prizes, schedule, rule."""
 
 import segno
 from django.contrib.auth.decorators import login_required

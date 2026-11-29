@@ -163,7 +163,7 @@ def reencode_image(file: File[Any]) -> ContentFile[bytes]:
     """Re-encode an uploaded image in its own format, without its metadata.
 
     Why: phone photos carry EXIF (GPS position, device, time) that a logo or
-    cover served from our origin would publish. Pillow writes none of it unless
+    picture served from our origin would publish. Pillow writes none of it unless
     asked, so decoding and saving again drops EXIF and XMP; the ICC color
     profile is kept so colors don't shift. The EXIF orientation is applied
     first (otherwise dropping it would leave a sideways picture), PNG/WebP

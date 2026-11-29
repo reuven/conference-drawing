@@ -261,7 +261,7 @@ def _mark(
 
 @transaction.atomic
 def mark_claimed(pick: Pick, *, now: datetime.datetime) -> Pick:
-    """Record that a physical winner came to the booth and took the book."""
+    """Record that a physical winner came to the booth and took the prize."""
     drawing, pick = _mark(pick, Pick.Status.CLAIMED, now)
     _audit(drawing, AuditEvent.Kind.CLAIMED, now, pick)
     _finish_if_all_claimed(drawing, now)

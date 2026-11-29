@@ -100,7 +100,7 @@ def display(request: HttpRequest, token: str) -> HttpResponse:
 
 @require_GET
 def panel(request: HttpRequest, token: str) -> HttpResponse:
-    """The swappable part: winners by book, or next drawing and entry count."""
+    """The swappable part: winners by prize, or next drawing and entry count."""
     conf = _conference_for(token)
     # No-store and noindex headers come from DefaultHeadersMiddleware (HTML).
     return render(request, "raffle/display/_panel.html", _context(conf, token))
