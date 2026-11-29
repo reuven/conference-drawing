@@ -300,6 +300,7 @@ class Prize(models.Model):
         blank=True,
         validators=[validate_logo],
         db_column="cover",
+        verbose_name="picture",
         help_text="PNG, JPEG, WebP or GIF, up to 2 MB. " + CHOOSE_FILE_AGAIN,
     )
     link = models.URLField(blank=True)
@@ -568,7 +569,7 @@ class Drawing(models.Model):
 
 
 class PrizeLine(models.Model):
-    """A batch of copies of one book awarded in a drawing."""
+    """A batch of copies of one prize awarded in a drawing."""
 
     class Kind(models.TextChoices):
         PHYSICAL = "physical"

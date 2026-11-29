@@ -49,6 +49,7 @@ class Migration(migrations.Migration):
             field=models.ImageField(
                 blank=True,
                 db_column="cover",
+                verbose_name="picture",
                 help_text="PNG, JPEG, WebP or GIF, up to 2 MB. If a save fails, choose the file again.",
                 upload_to=conference_drawing.raffle.validators.prize_image_upload_to,
                 validators=[conference_drawing.raffle.validators.validate_logo],
