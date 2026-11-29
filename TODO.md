@@ -117,5 +117,5 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 - [x] 3. Pages, flyer, admin and comments say prize; pin test
 - [x] 4. Guides, README, package description; 0.5 upgrade notes
 - [x] 5. Version 0.5.0, mutmut on changed modules
-- [ ] Release v0.5.0 (CI gate on the branch, tag)
+- [x] Release v0.5.0 (CI gate on the branch, tag)
 - [ ] Upgrade wp2 when Reuven is ready
