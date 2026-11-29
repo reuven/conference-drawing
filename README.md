@@ -33,6 +33,10 @@ What it does:
 | Helping at the booth | [Booth staff guide](docs/booth-staff-guide.md) |
 | Working on the code | [Development](docs/development.md) |
 
+It runs on a small server: 1 vCPU, 1 GB of memory plus swap, and 2 GB of
+free disk, on Ubuntu 24.04 (details in
+[How big a server](docs/server-setup.md#how-big-a-server)).
+
 Connecting Drip, and exactly what the app sends there, is in
 [Setting up Drip](docs/drip-setup.md). The designs are in
 [`docs/superpowers/specs/`](docs/superpowers/specs/).
