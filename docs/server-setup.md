@@ -20,11 +20,47 @@ down between conferences.
   unless it says otherwise. The laptop needs no database: the app is built
   there and runs on the server.
 
+### How big a server
+
+| | Minimum |
+|---|---|
+| CPU | 1 vCPU, x86_64 or arm64 |
+| Memory | 1 GB, plus 1 GB of swap (see below) |
+| Free disk | 2 GB |
+| System | Ubuntu 24.04 LTS (the tested release), with systemd and Caddy |
+
+Why these numbers, as measured on a running install:
+
+- **Memory:** the web app (two workers) uses about 150 MB, the Drip worker
+  about 70 MB and the app's PostgreSQL about 40 MB, so the app needs roughly
+  260 MB on top of Ubuntu and Caddy. The swap covers the rare peak: while it
+  re-encodes a very large animated logo or cover, one web worker can briefly
+  need about 360 MB more. Only the owner can upload those. 512 MB servers are
+  untested.
+- **Disk:** each release's Python environment is about 120 MB and the previous
+  one is kept for rolling back; the package cache is about 100 MB. The
+  database, its snapshots and the uploaded images come to a few tens of
+  megabytes on a live install.
+- **CPU:** a booth's traffic is light; one shared vCPU is plenty.
+
+A server that already hosts other sites needs this much free, not this much
+in total.
+
 ## 1. Get a server (skip if you have one)
 
-A small DigitalOcean Droplet is enough: the $6 plan works. Choose Ubuntu 24.04
-and add your ssh key. Then ssh in as root and install Caddy from its official
-apt repository:
+A small DigitalOcean Droplet is enough: the $6 plan (1 vCPU, 1 GB) works.
+Choose Ubuntu 24.04 and add your ssh key. Then ssh in as root and add 1 GB of
+swap, which new Droplets don't have:
+
+```sh
+fallocate -l 1G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
+
+Then install Caddy from its official apt repository:
 
 ```sh
 apt install --yes debian-keyring debian-archive-keyring apt-transport-https curl
