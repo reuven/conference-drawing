@@ -112,5 +112,11 @@ only_mutate = [
 # database settings) applies there too. e2e needs a browser, and tests/deploy
 # runs the deploy scripts; neither exercises the mutated modules. deploy/ is
 # still copied: test_auth checks that owner_password.sh validates passwords.
-pytest_add_cli_args = ["-m", "not e2e", "--ignore=tests/deploy"]
+# test_wording scans source text, which mutmut rewrites in mutants/.
+pytest_add_cli_args = [
+    "-m",
+    "not e2e",
+    "--ignore=tests/deploy",
+    "--ignore=tests/test_wording.py",
+]
 also_copy = ["deploy"]
