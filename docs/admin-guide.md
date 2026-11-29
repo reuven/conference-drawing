@@ -6,7 +6,7 @@ cleanup, in the order you'd do things. (Setting up the server itself is in
 
 You work in two places, both under your site's address:
 
-- **The admin**, at `/admin/`, where you set things up: books, conferences,
+- **The admin**, at `/admin/`, where you set things up: prizes, conferences,
   drawings, settings. Every admin page has a **Booth** link at the top.
 - **The booth**, at `/booth/`, made for your phone at the booth: starting
   drawings, marking winners, wrapping up.
@@ -34,10 +34,11 @@ In the admin, open **Install settings**:
 
 ## Setting up a conference
 
-### 1. Books
+### 1. Prizes
 
-Add each book you'll give away: title, an optional cover image, an optional
-link. Books are reused across conferences, so this is mostly a one-time job.
+Add each prize you'll give away: title, an optional picture, an optional
+link. A prize can be anything: a book, a T-shirt, a course. Prizes are reused
+across conferences, so this is mostly a one-time job.
 
 ### 2. The conference
 
@@ -77,11 +78,11 @@ image file, which you pick again.
 ### 3. Drawings
 
 Add each drawing with its date and time, in the conference's time zone. Give
-it one or more **prize lines**, each a book, a quantity, and a kind:
+it one or more **prize lines**, each a prize, a quantity, and a kind:
 
-- **Physical**: a printed book you hand over at the booth. The winner must be
+- **Physical**: something you hand over at the booth. The winner must be
   there.
-- **Digital**: an ebook or course. It has a prize URL (which may contain
+- **Digital**: an ebook, course, license or other download. It has a prize URL (which may contain
   `{code}`) and either a pool of unique codes, pasted one per line, or one
   shared code. The app won't start a drawing whose pool has fewer unused codes
   than the quantity. Digital winners needn't be present: Drip emails them.
@@ -90,8 +91,8 @@ it one or more **prize lines**, each a book, a quantity, and a kind:
 
 On the conference's admin page, open **Printable flyer (QR code)**, then
 print it or save it as a PDF from the browser. It shows the QR code, a short
-address for typing by hand, the books, the drawing times, and "You must be
-present to win a printed book."
+address for typing by hand, the prizes, the drawing times, and "You must be
+present to win a physical prize."
 
 ### 5. The booth display (optional)
 
@@ -122,7 +123,7 @@ Who can be picked:
 
 - One entry covers every drawing at the conference.
 - A drawing picks only from people who entered **before** you started it.
-- Nobody wins twice at one conference (a claimed book or a digital prize).
+- Nobody wins twice at one conference (a claimed physical prize or a digital one).
 - Someone marked **Not here** can still win a later drawing.
 - People on the exclusion list never win.
 
@@ -198,7 +199,7 @@ accounts to the **Helpers** list of every conference they should work on
    drawings, prizes, and counts. Nothing deletes entrants for you: entrants
    you keep stay in the install, under their own conference.
 4. **Next conference.** Add it in the same admin. Its entrants, drawings, and
-   Drip tags are its own; books are reused.
+   Drip tags are its own; prizes are reused.
 
 ## After a conference
 
@@ -213,7 +214,7 @@ conference** section with four fields:
   carry scripts).
 - **Markdown**: your text, at most 20,000 characters. Links (https, http, and
   mailto) work; raw HTML and images don't, so put images in the logo field.
-- **Redirect URL**: `https` only, for example `https://example.com/books`.
+- **Redirect URL**: `https` only, for example `https://example.com/next-event`.
 
 A conference's blank fields use the site's, field by field, so usually you
 fill in Install settings once and leave conferences blank.
@@ -253,7 +254,7 @@ new person.
   (see [Logs](server-setup.md#logs)).
 - **What goes to Drip, and when.** Nothing goes to Drip while people enter.
   When a digital prize is drawn, the winner's email gets a `Won raffle prize`
-  event with the book title, code, prize URL, and conference name. At wrap-up
+  event with the prize title, code, prize URL, and conference name. At wrap-up
   every entrant, except those on your exclusion list, becomes a Drip
   subscriber (email and first name, never a subscription status) with the
   conference's tags, plus an `Entered raffle` event holding the conference
