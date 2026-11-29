@@ -226,11 +226,11 @@ def test_shared_code_line_assigns_no_coupon_rows(
 
 
 def test_start_refuses_when_codes_short(
-    drawing: Drawing, entrants: list[int], book_factory: Callable[..., Any]
+    drawing: Drawing, entrants: list[int], prize_factory: Callable[..., Any]
 ) -> None:
     line = digital_line(
         drawing,
-        book=book_factory(title="Pandas Workout"),
+        prize=prize_factory(title="Pandas Workout"),
         quantity=3,
         code_mode=PrizeLine.CodeMode.POOL,
         shared_code="",

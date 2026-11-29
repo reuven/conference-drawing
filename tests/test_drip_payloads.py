@@ -70,7 +70,7 @@ def test_won_prize_event_properties(
     assert event.action == "Won raffle prize"
     assert event.occurred_at == WHEN
     assert event.properties == {
-        "book_title": pick.prize_line.book.title,
+        "book_title": pick.prize_line.prize.title,
         "coupon_code": "A&B",
         "prize_url": "https://example.com/redeem?c=A%26B",
         "conference": "PyCon US",

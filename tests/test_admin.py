@@ -27,12 +27,12 @@ from conference_drawing.raffle.admin import (
 )
 from conference_drawing.raffle.models import (
     AuditEvent,
-    Book,
     Conference,
     CouponCode,
     Drawing,
     InstallSettings,
     OutboxJob,
+    Prize,
     PrizeLine,
     Question,
 )
@@ -163,26 +163,26 @@ def _line_row(**over: Any) -> dict[str, Any]:
 
 
 def _drawing_post(
-    conf: Conference, book_id: int, rows: list[dict[str, Any]], **over: Any
+    conf: Conference, prize_id: int, rows: list[dict[str, Any]], **over: Any
 ) -> dict[str, Any]:
     data: dict[str, Any] = {
         "conference": conf.pk,
         "status": "scheduled",
         "scheduled_at_0": "2027-05-11",
         "scheduled_at_1": "14:00:00",
-        **_formset("prizeline_set", [{"book": book_id, **r} for r in rows]),
+        **_formset("prizeline_set", [{"prize": prize_id, **r} for r in rows]),
     }
     return {**data, **over}
 
 
 def test_drawing_local_time_saved_as_utc(
-    admin_client: Client, conference_factory: Factory, book_factory: Factory
+    admin_client: Client, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     conf = conference_factory(time_zone="America/New_York")
-    book = book_factory()
+    prize = prize_factory()
     physical = _line_row(kind="physical", url_template="", code_mode="")
     resp = admin_client.post(
-        reverse("admin:raffle_drawing_add"), _drawing_post(conf, book.pk, [physical])
+        reverse("admin:raffle_drawing_add"), _drawing_post(conf, prize.pk, [physical])
     )
     assert resp.status_code == 302, resp.content.decode()[:3000]
     drawing = Drawing.objects.get()
@@ -257,13 +257,13 @@ def test_pasted_codes_create_coupon_rows_without_duplicates(
     row = _line_row(
         id=line.pk,
         drawing=drawing.pk,
-        book=line.book_id,
+        prize=line.prize_id,
         quantity=3,
         codes_text="AAA\nBBB\n\nBBB\nCCC\n",
     )
     data = _drawing_post(
         conf,
-        line.book_id,
+        line.prize_id,
         [],
         scheduled_at_0="2027-05-11",
         scheduled_at_1="14:00:00",
@@ -314,26 +314,26 @@ def test_assigned_codes_are_untouched_and_counted_used(
 
 
 def test_codes_text_rejected_for_non_pool_line(
-    admin_client: Client, conference_factory: Factory, book_factory: Factory
+    admin_client: Client, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     conf = conference_factory()
-    book = book_factory()
+    prize = prize_factory()
     row = _line_row(code_mode="shared", shared_code="X", codes_text="AAA")
     resp = admin_client.post(
-        reverse("admin:raffle_drawing_add"), _drawing_post(conf, book.pk, [row])
+        reverse("admin:raffle_drawing_add"), _drawing_post(conf, prize.pk, [row])
     )
     assert resp.status_code == 200
     assert not CouponCode.objects.exists()
 
 
 def test_bad_code_paste_names_the_line(
-    admin_client: Client, conference_factory: Factory, book_factory: Factory
+    admin_client: Client, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     conf = conference_factory()
-    book = book_factory()
+    prize = prize_factory()
     row = _line_row(codes_text="AAA\nbad code")
     resp = admin_client.post(
-        reverse("admin:raffle_drawing_add"), _drawing_post(conf, book.pk, [row])
+        reverse("admin:raffle_drawing_add"), _drawing_post(conf, prize.pk, [row])
     )
     assert resp.status_code == 200
     assert "line 2" in resp.content.decode()
@@ -341,13 +341,13 @@ def test_bad_code_paste_names_the_line(
 
 
 def test_new_line_with_pasted_codes_creates_them(
-    admin_client: Client, conference_factory: Factory, book_factory: Factory
+    admin_client: Client, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     conf = conference_factory()
-    book = book_factory()
+    prize = prize_factory()
     row = _line_row(codes_text="AAA\nBBB")
     resp = admin_client.post(
-        reverse("admin:raffle_drawing_add"), _drawing_post(conf, book.pk, [row])
+        reverse("admin:raffle_drawing_add"), _drawing_post(conf, prize.pk, [row])
     )
     assert resp.status_code == 302
     assert CouponCode.objects.count() == 2
@@ -360,12 +360,12 @@ def test_prize_line_url_must_be_http_or_https(
     bad: str,
     drawing_factory: Factory,
     conference_factory: Factory,
-    book_factory: Factory,
+    prize_factory: Factory,
 ) -> None:
     drawing = drawing_factory(conference_factory())
     line = PrizeLine(
         drawing=drawing,
-        book=book_factory(),
+        prize=prize_factory(),
         kind=PrizeLine.Kind.DIGITAL,
         url_template=bad,
         code_mode=PrizeLine.CodeMode.SHARED,
@@ -377,13 +377,13 @@ def test_prize_line_url_must_be_http_or_https(
 
 
 def test_prize_line_http_urls_are_accepted(
-    drawing_factory: Factory, conference_factory: Factory, book_factory: Factory
+    drawing_factory: Factory, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     drawing = drawing_factory(conference_factory())
     for url in ("http://x.example/{code}", "HTTPS://x.example/r?c={code}"):
         PrizeLine(
             drawing=drawing,
-            book=book_factory(),
+            prize=prize_factory(),
             kind=PrizeLine.Kind.DIGITAL,
             url_template=url,
             code_mode=PrizeLine.CodeMode.SHARED,
@@ -392,13 +392,13 @@ def test_prize_line_http_urls_are_accepted(
 
 
 def test_admin_rejects_javascript_url(
-    admin_client: Client, conference_factory: Factory, book_factory: Factory
+    admin_client: Client, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     conf = conference_factory()
-    book = book_factory()
+    prize = prize_factory()
     row = _line_row(url_template="javascript:alert(1)")
     resp = admin_client.post(
-        reverse("admin:raffle_drawing_add"), _drawing_post(conf, book.pk, [row])
+        reverse("admin:raffle_drawing_add"), _drawing_post(conf, prize.pk, [row])
     )
     assert resp.status_code == 200
     assert not PrizeLine.objects.exists()
@@ -418,13 +418,13 @@ def test_install_settings_singleton(admin_client: Client) -> None:
     assert InstallSettings.objects.count() == 1
 
 
-def test_book_admin_creates_a_book(admin_client: Client) -> None:
+def test_prize_admin_creates_a_prize(admin_client: Client) -> None:
     resp = admin_client.post(
-        reverse("admin:raffle_book_add"),
+        reverse("admin:raffle_prize_add"),
         {"title": "Python Workout", "link": "https://example.com/b"},
     )
     assert resp.status_code == 302
-    assert Book.objects.get().title == "Python Workout"
+    assert Prize.objects.get().title == "Python Workout"
 
 
 def test_entrant_admin_is_read_only(
@@ -523,12 +523,12 @@ def test_drawing_form_requires_conference_and_time(db: None) -> None:
 
 
 def test_prize_line_form_uncommitted_save_still_adds_codes(
-    drawing_factory: Factory, conference_factory: Factory, book_factory: Factory
+    drawing_factory: Factory, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     drawing = drawing_factory(conference_factory())
     form = PrizeLineForm(
         data={
-            "book": book_factory().pk,
+            "prize": prize_factory().pk,
             "kind": "digital",
             "quantity": 1,
             "position": 0,
@@ -606,27 +606,27 @@ def test_conference_is_read_only_on_existing_drawing(
     assert drawing.conference_id == conf.pk
 
 
-def test_book_in_use_delete_page_is_blocked_not_an_error(
+def test_prize_in_use_delete_page_is_blocked_not_an_error(
     admin_client: Client,
     conference_factory: Factory,
     drawing_factory: Factory,
     prize_line_factory: Factory,
 ) -> None:
     line = prize_line_factory(drawing_factory(conference_factory()))
-    resp = admin_client.get(reverse("admin:raffle_book_delete", args=[line.book_id]))
+    resp = admin_client.get(reverse("admin:raffle_prize_delete", args=[line.prize_id]))
     assert resp.status_code == 200
     assert "protected" in resp.content.decode().lower()
-    assert Book.objects.filter(pk=line.book_id).exists()
+    assert Prize.objects.filter(pk=line.prize_id).exists()
 
 
 def test_codes_text_rejected_for_physical_line(
-    admin_client: Client, conference_factory: Factory, book_factory: Factory
+    admin_client: Client, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     conf = conference_factory()
-    book = book_factory()
+    prize = prize_factory()
     row = _line_row(kind="physical", url_template="", code_mode="", codes_text="AAA")
     resp = admin_client.post(
-        reverse("admin:raffle_drawing_add"), _drawing_post(conf, book.pk, [row])
+        reverse("admin:raffle_drawing_add"), _drawing_post(conf, prize.pk, [row])
     )
     assert resp.status_code == 200
     assert not Drawing.objects.exists()
@@ -755,11 +755,11 @@ def test_drawing_status_is_read_only(
 
 
 def test_new_drawing_ignores_posted_status(
-    admin_client: Client, conference_factory: Factory, book_factory: Factory
+    admin_client: Client, conference_factory: Factory, prize_factory: Factory
 ) -> None:
     conf = conference_factory()
     physical = _line_row(kind="physical", url_template="", code_mode="")
-    data = _drawing_post(conf, book_factory().pk, [physical], status="open")
+    data = _drawing_post(conf, prize_factory().pk, [physical], status="open")
     resp = admin_client.post(reverse("admin:raffle_drawing_add"), data)
     assert resp.status_code == 302
     assert Drawing.objects.get().status == Drawing.Status.SCHEDULED
@@ -771,7 +771,7 @@ def test_prize_lines_are_frozen_once_the_drawing_starts(
     conference_factory: Factory,
     drawing_factory: Factory,
     prize_line_factory: Factory,
-    book_factory: Factory,
+    prize_factory: Factory,
     status: Drawing.Status,
 ) -> None:
     """No edits, adds or deletes: the picks, emails and CSV must keep agreeing."""
@@ -792,7 +792,7 @@ def test_prize_lines_are_frozen_once_the_drawing_starts(
     changed = _line_row(
         id=line.pk,
         drawing=drawing.pk,
-        book=line.book_id,
+        prize=line.prize_id,
         kind="physical",
         quantity=5,
         url_template="https://evil.example/{code}",
@@ -800,7 +800,7 @@ def test_prize_lines_are_frozen_once_the_drawing_starts(
         shared_code="CHANGED",
         DELETE="on",
     )
-    added = _line_row(book=book_factory().pk, kind="physical", code_mode="")
+    added = _line_row(prize=prize_factory().pk, kind="physical", code_mode="")
     data = {
         "scheduled_at_0": "2027-05-11",
         "scheduled_at_1": "14:00:00",
@@ -1279,7 +1279,7 @@ FILE_AGAIN = "If a save fails, choose the file again."
 
 
 @pytest.mark.parametrize(
-    "url_name", ["admin:raffle_conference_add", "admin:raffle_book_add"]
+    "url_name", ["admin:raffle_conference_add", "admin:raffle_prize_add"]
 )
 def test_file_fields_say_to_choose_the_file_again_after_a_failed_save(
     admin_client: Client, url_name: str

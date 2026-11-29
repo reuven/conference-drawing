@@ -80,22 +80,22 @@ def test_entry_page_renders_form(client: Client, conference: Conference) -> None
     assert "default-src 'self'" in response["Content-Security-Policy"]
 
 
-def test_entry_page_lists_books_and_local_drawing_times(
+def test_entry_page_lists_prizes_and_local_drawing_times(
     client: Client,
     conference: Conference,
     drawing_factory: Callable[..., Drawing],
     prize_line_factory: Callable[..., Any],
-    book_factory: Callable[..., Any],
+    prize_factory: Callable[..., Any],
 ) -> None:
-    book = book_factory(title="Fluent Python")
+    prize = prize_factory(title="Fluent Python")
     d1 = drawing_factory(conference, scheduled_at=DRAW_AT)
     d2 = drawing_factory(conference, scheduled_at=DRAW_AT + datetime.timedelta(days=1))
     done = drawing_factory(
         conference, scheduled_at=DRAW_AT, status=Drawing.Status.FINISHED
     )
-    prize_line_factory(d1, book=book)
-    prize_line_factory(d2, book=book)
-    prize_line_factory(done, book=book_factory(title="Finished Book"))
+    prize_line_factory(d1, prize=prize)
+    prize_line_factory(d2, prize=prize)
+    prize_line_factory(done, prize=prize_factory(title="Finished Book"))
 
     html = client.get(reverse("entry", args=[conference.slug])).content.decode()
 

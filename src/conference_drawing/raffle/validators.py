@@ -136,13 +136,18 @@ def logo_upload_to(instance: models.Model, filename: str) -> str:
     return _random_image_name("logos", instance.after_logo)  # type: ignore[attr-defined]
 
 
-def cover_upload_to(instance: models.Model, filename: str) -> str:
-    """Name an uploaded book cover `covers/<random hex>.<ext>`, like a logo.
+def prize_image_upload_to(instance: models.Model, filename: str) -> str:
+    """Name an uploaded prize picture `covers/<random hex>.<ext>`, like a logo.
 
-    Why: a cover is served from our origin too, so a `cover.pdf` that is really
+    Why: a picture is served from our origin too, so a `pic.pdf` that is really
     a PNG must be stored as `.png` under a name the uploader doesn't choose.
+    The folder keeps its 0.4 name, so stored pictures and backups are unchanged.
     """
-    return _random_image_name("covers", instance.cover)  # type: ignore[attr-defined]
+    return _random_image_name("covers", instance.image)  # type: ignore[attr-defined]
+
+
+# Migration 0016 imports the function by its 0.4 name.
+cover_upload_to = prize_image_upload_to
 
 
 _REENCODE_FORMATS = {

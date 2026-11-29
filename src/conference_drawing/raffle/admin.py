@@ -17,13 +17,13 @@ from .codes import parse_codes
 from .drip.outbox import requeue_failed
 from .models import (
     AuditEvent,
-    Book,
     Conference,
     CouponCode,
     Drawing,
     Entrant,
     InstallSettings,
     OutboxJob,
+    Prize,
     PrizeLine,
     Question,
     new_display_token,
@@ -98,8 +98,8 @@ class InstallSettingsAdmin(admin.ModelAdmin[InstallSettings], _AfterLogoMedia):
         return False
 
 
-@admin.register(Book)
-class BookAdmin(admin.ModelAdmin[Book]):
+@admin.register(Prize)
+class PrizeAdmin(admin.ModelAdmin[Prize]):
     list_display = ("title", "link")
     search_fields = ("title",)
 
@@ -248,7 +248,7 @@ class PrizeLineForm(forms.ModelForm[PrizeLine]):
     class Meta:
         model = PrizeLine
         fields = (
-            "book",
+            "prize",
             "kind",
             "quantity",
             "position",

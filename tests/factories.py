@@ -8,11 +8,11 @@ from zoneinfo import ZoneInfo
 from django.utils import timezone
 
 from conference_drawing.raffle.models import (
-    Book,
     Conference,
     Drawing,
     Entrant,
     Pick,
+    Prize,
     PrizeLine,
     Question,
 )
@@ -20,9 +20,9 @@ from conference_drawing.raffle.models import (
 _counter = itertools.count(1)
 
 
-def make_book(**kwargs: Any) -> Book:
+def make_prize(**kwargs: Any) -> Prize:
     n = next(_counter)
-    return Book.objects.create(**{"title": f"Book {n}", **kwargs})
+    return Prize.objects.create(**{"title": f"Prize {n}", **kwargs})
 
 
 def make_conference(**kwargs: Any) -> Conference:
@@ -53,7 +53,7 @@ def make_drawing(conference: Conference, **kwargs: Any) -> Drawing:
 
 def make_prize_line(drawing: Drawing, **kwargs: Any) -> PrizeLine:
     defaults: dict[str, Any] = {
-        "book": make_book(),
+        "prize": make_prize(),
         "kind": PrizeLine.Kind.PHYSICAL,
         "quantity": 1,
     }

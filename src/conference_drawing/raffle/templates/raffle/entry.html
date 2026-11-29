@@ -4,7 +4,7 @@
 <h1>{{ conference.name }}</h1>
 <p>Enter to win a book.</p>
 {% include "raffle/_schedule.html" %}
-{% include "raffle/_books.html" %}
+{% include "raffle/_prizes.html" %}
 <form method="post">
   {% csrf_token %}
   {{ form.non_field_errors }}

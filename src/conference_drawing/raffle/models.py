@@ -32,7 +32,7 @@ from .timezones import time_zone_choices
 # validators as `conference_drawing.raffle.models.<name>`.
 from .validators import (
     MAX_REDIRECT_URL_LENGTH,
-    cover_upload_to,
+    prize_image_upload_to,
     reencode_pending_upload,
 )
 from .validators import (
@@ -287,24 +287,32 @@ class InstallSettings(models.Model):
         return obj
 
 
-class Book(models.Model):
-    """A book that can be a prize; reused across conferences."""
+class Prize(models.Model):
+    """Something given away in drawings; reused across conferences.
+
+    The table and the picture's column keep their 0.4 names (`raffle_book`,
+    `cover`), so 0.4 still runs on a 0.5 database.
+    """
 
     title = models.CharField(max_length=200, validators=[validate_label])
-    cover = models.ImageField(
-        upload_to=cover_upload_to,
+    image = models.ImageField(
+        upload_to=prize_image_upload_to,
         blank=True,
         validators=[validate_logo],
+        db_column="cover",
         help_text="PNG, JPEG, WebP or GIF, up to 2 MB. " + CHOOSE_FILE_AGAIN,
     )
     link = models.URLField(blank=True)
+
+    class Meta:
+        db_table = "raffle_book"
 
     def __str__(self) -> str:
         return self.title
 
     def save(self, *args: Any, **kwargs: Any) -> None:
-        """Store a new cover without its EXIF; a stored one is left alone."""
-        reencode_pending_upload(self.cover)
+        """Store a new picture without its EXIF; a stored one is left alone."""
+        reencode_pending_upload(self.image)
         super().save(*args, **kwargs)
 
 
@@ -572,7 +580,7 @@ class PrizeLine(models.Model):
         SHARED = "shared"
 
     drawing = models.ForeignKey(Drawing, on_delete=models.CASCADE)
-    book = models.ForeignKey(Book, on_delete=models.PROTECT)
+    prize = models.ForeignKey(Prize, on_delete=models.PROTECT, db_column="book_id")
     kind = models.CharField(max_length=10, choices=Kind)
     quantity = models.PositiveSmallIntegerField(
         default=1, validators=[MinValueValidator(1)]
@@ -588,7 +596,7 @@ class PrizeLine(models.Model):
         ordering = ["position", "id"]
 
     def __str__(self) -> str:
-        return f"{self.quantity} x {self.book.title}"
+        return f"{self.quantity} x {self.prize.title}"
 
     def clean(self) -> None:
         if self.kind == self.Kind.PHYSICAL:

@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from conference_drawing.raffle.models import Conference, Drawing, Pick, PrizeLine
 from conference_drawing.raffle.views import display
-from tests.factories import make_book
+from tests.factories import make_prize
 
 S = Pick.Status
 NOW = datetime.datetime(2027, 5, 11, 20, 0, tzinfo=datetime.UTC)
@@ -77,8 +77,10 @@ def test_panel_shows_winners_during_open_drawing(
     pick_factory: Callable[..., Pick],
 ) -> None:
     drawing = drawing_factory(conference, status=Drawing.Status.OPEN)
-    line = prize_line_factory(drawing, quantity=2, book=make_book(title="Fluent Py"))
-    other = prize_line_factory(drawing, book=make_book(title="Pandas Work"), position=1)
+    line = prize_line_factory(drawing, quantity=2, prize=make_prize(title="Fluent Py"))
+    other = prize_line_factory(
+        drawing, prize=make_prize(title="Pandas Work"), position=1
+    )
     pick_factory(line, entrant_factory(conference, name="Ada Lovelace"), slot=1)
     pick_factory(
         line, entrant_factory(conference, name="Bob Ng"), slot=2, status=S.CLAIMED

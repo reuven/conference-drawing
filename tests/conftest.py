@@ -14,11 +14,11 @@ from django.core.management import call_command
 from hypothesis import HealthCheck, settings
 
 from conference_drawing.raffle.models import (
-    Book,
     Conference,
     Drawing,
     Entrant,
     Pick,
+    Prize,
     PrizeLine,
 )
 from tests import factories
@@ -156,8 +156,8 @@ def db_is_empty(request: pytest.FixtureRequest) -> Iterator[None]:
 
 
 @pytest.fixture
-def book_factory(db: None) -> Callable[..., Book]:
-    return factories.make_book
+def prize_factory(db: None) -> Callable[..., Prize]:
+    return factories.make_prize
 
 
 @pytest.fixture

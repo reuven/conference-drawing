@@ -1,0 +1,6 @@
+{% if prizes %}
+<h2>Books in the drawings</h2>
+<ul>
+  {% for prize in prizes %}<li>{{ prize.title }}</li>{% endfor %}
+</ul>
+{% endif %}

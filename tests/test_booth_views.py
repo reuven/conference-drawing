@@ -140,19 +140,19 @@ def test_scheduled_drawing_offers_start(owner: Client, drawing: Drawing) -> None
     assert "csrfmiddlewaretoken" in html
 
 
-def test_start_renders_picks_grouped_by_book(
+def test_start_renders_picks_grouped_by_prize(
     owner: Client,
     drawing: Drawing,
     conference: Conference,
     prize_line_factory: Callable[..., PrizeLine],
-    book_factory: Callable[..., Any],
+    prize_factory: Callable[..., Any],
     entrant_factory: Callable[..., Entrant],
 ) -> None:
     _entrants(entrant_factory, conference, 5)
     first = prize_line_factory(
-        drawing, book=book_factory(title="Alpha Book"), quantity=2
+        drawing, prize=prize_factory(title="Alpha Book"), quantity=2
     )
-    prize_line_factory(drawing, book=book_factory(title="Beta Book"), position=1)
+    prize_line_factory(drawing, prize=prize_factory(title="Beta Book"), position=1)
     response = owner.post(reverse("booth-start", args=[drawing.pk]), follow=True)
     html = response.content.decode()
     assert response.redirect_chain[-1][0] == reverse("booth-drawing", args=[drawing.pk])

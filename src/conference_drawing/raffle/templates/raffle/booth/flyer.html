@@ -8,13 +8,13 @@
 <p class="lead">Scan to enter to win a book.</p>
 <div class="qr">{{ qr_svg|safe }}</div>
 <p class="short-url">{{ short_url }}</p>
-{% if books %}
+{% if prizes %}
 <h2>Books in the drawings</h2>
 <ul class="books">
-  {% for book in books %}
+  {% for prize in prizes %}
   <li>
-    {% if book.cover %}<img src="{{ book.cover.url }}" alt="Cover of {{ book.title }}">{% endif %}
-    <span>{{ book.title }}</span>
+    {% if prize.image %}<img src="{{ prize.image.url }}" alt="Cover of {{ prize.title }}">{% endif %}
+    <span>{{ prize.title }}</span>
   </li>
   {% endfor %}
 </ul>
