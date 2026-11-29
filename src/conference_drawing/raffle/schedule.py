@@ -1,4 +1,4 @@
-"""Drawing times and books as printed for attendees (entry page, thanks, flyer).
+"""Drawing times and prizes as shown to attendees (entry page, thanks, flyer).
 
 One place decides which drawings are public, how a time is worded and what the
 prize rule says, so the web pages and the printed flyer cannot drift apart.
@@ -11,7 +11,7 @@ from django.db.models import QuerySet
 from .models import Conference, Drawing, Prize, PrizeLine
 from .timezones import to_local
 
-MUST_BE_PRESENT = "You must be present to win a printed book."
+MUST_BE_PRESENT = "You must be present to win a physical prize."
 
 
 def list_join(parts: list[str]) -> str:
@@ -35,7 +35,7 @@ def upcoming_drawings(conference: Conference) -> QuerySet[Drawing]:
 
 
 def prizes_in(drawings: QuerySet[Drawing]) -> list[Prize]:
-    """Each book in `drawings`' prize lines once, in order of first appearance."""
+    """Each prize in `drawings`' prize lines once, in order of first appearance."""
     prize_ids = (
         PrizeLine.objects.filter(drawing__in=drawings)
         .order_by("drawing__scheduled_at", "drawing_id", "position", "id")
@@ -47,7 +47,7 @@ def prizes_in(drawings: QuerySet[Drawing]) -> list[Prize]:
 
 
 def schedule_context(conference: Conference) -> dict[str, object]:
-    """Drawing times (in the conference's zone) and books for the entry/thanks pages."""
+    """Drawing times (in the conference's zone) and prizes for entry/thanks pages."""
     drawings = upcoming_drawings(conference)
     times = [
         format_time(to_local(when, conference.time_zone))

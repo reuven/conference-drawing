@@ -93,7 +93,7 @@ def test_flyer_prints_one_page(
 ) -> None:
     owner_desktop_page.goto(f"{live_server.url}/booth/{drawing.conference.slug}/flyer/")
     expect(
-        owner_desktop_page.get_by_text("Scan to enter to win a book.")
+        owner_desktop_page.get_by_text("Scan to enter to win a prize.")
     ).to_be_visible()
     pdf = owner_desktop_page.pdf()
     assert pdf.startswith(b"%PDF")

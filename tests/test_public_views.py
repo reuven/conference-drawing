@@ -72,6 +72,8 @@ def test_entry_page_renders_form(client: Client, conference: Conference) -> None
     assert 'for="id_name"' in html
     assert 'for="id_email"' in html
     assert "What do you most want to learn?" in html
+    assert f"<title>{conference.name} prize drawing" in html
+    assert "<p>Enter to win a prize.</p>" in html
     assert 'name="newsletter_optin"' in html
     assert "checked" not in html
     assert "style=" not in html
@@ -101,7 +103,7 @@ def test_entry_page_lists_prizes_and_local_drawing_times(
 
     assert (
         "Drawings at Tue 2:00 PM and Wed 2:00 PM at Booth 12. "
-        "You must be present to win a printed book."
+        "You must be present to win a physical prize."
     ) in html
     assert html.count("Fluent Python") == 1
     assert "Finished Book" not in html
@@ -124,7 +126,7 @@ def test_thanks_page_repeats_must_be_present_line(
     assert THANKS in html
     assert (
         "Drawings at Tue 2:00 PM at Booth 12. "
-        "You must be present to win a printed book."
+        "You must be present to win a physical prize."
     ) in html
 
 
@@ -260,7 +262,7 @@ def test_before_start_shows_not_open_page(
         assert conference.name in body
         assert f"{opens:%B} {opens.day}, {opens.year}" in body
         assert "<form" not in body
-        assert "Books in the drawings" in body
+        assert "Prizes in the drawings" in body
     assert Entrant.objects.count() == 0
 
 

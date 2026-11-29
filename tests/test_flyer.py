@@ -110,7 +110,9 @@ def test_flyer_lists_each_prize_once(
     prize_line_factory(first, prize=other)
     prize_line_factory(second, prize=shared)
     html = _flyer(owner, conference)
-    assert html.count("Shared Title") == 2  # <img alt> + caption, one book
+    assert html.count("Shared Title") == 2  # <img alt> + caption, one prize
+    assert 'alt="Picture of Shared Title"' in html
+    assert "Scan to enter to win a prize." in html
     assert html.count("Plain Title") == 1
     assert html.count('src="/media/covers/shared.png"') == 1
     assert "/media/" not in html.replace("/media/covers/shared.png", "")
@@ -151,7 +153,7 @@ def test_flyer_omits_finished_drawings(
 
 def test_flyer_has_must_be_present_line(owner: Client, conference: Conference) -> None:
     html = _flyer(owner, conference)
-    assert "You must be present to win a printed book." in html
+    assert "You must be present to win a physical prize." in html
 
 
 def test_conference_page_links_to_flyer(owner: Client, conference: Conference) -> None:
