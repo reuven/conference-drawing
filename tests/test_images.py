@@ -290,3 +290,19 @@ def test_animated_webp_keeps_its_color_profile() -> None:
     )
     out = Image.open(io.BytesIO(reencode_image(anim).read()))
     assert out.info["icc_profile"] == icc
+
+
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
+def test_still_image_keeps_its_color_profile(fmt: str) -> None:
+    """Re-encoding drops EXIF but keeps the ICC profile, so colors don't shift."""
+    from PIL import ImageCms
+
+    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    still = _upload(Image.new("RGB", (8, 8), "red"), fmt, icc_profile=icc)
+    assert _reopen(reencode_image(still)).info.get("icc_profile") == icc
+
+
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
+def test_still_image_without_a_color_profile_gets_none(fmt: str) -> None:
+    plain = _upload(Image.new("RGB", (8, 8), "red"), fmt)
+    assert not _reopen(reencode_image(plain)).info.get("icc_profile")
