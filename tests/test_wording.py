@@ -63,3 +63,46 @@ def test_flyer_prize_classes_exist_in_print_css() -> None:
     assert prize_list is not None, "the flyer's prize list wasn't found"
     assert prize_list[1] == "prizes"
     assert re.search(r"\.flyer \.prizes\b", css)
+
+
+# "covers" is also a verb in the guides ("one entry covers every drawing").
+GUIDE_WORDS = re.compile(
+    r"\bbooks?\b|\bcovers?\b(?! (every|running))|\bprinted (book|prize)",
+    re.IGNORECASE,
+)
+GUIDE_ALLOWED_SUBSTRINGS = (
+    "book_title",
+    "raffle/book",
+    "for example, books",
+    "a book, a T-shirt",
+    # The 0.5 upgrade notes name what changed.
+    "instead of a book",
+    'said "book"',
+)
+
+
+def _guides() -> list[Path]:
+    return [
+        ROOT / "README.md",
+        ROOT / "CONTRIBUTING.md",
+        *sorted(ROOT.glob("docs/*.md")),
+    ]
+
+
+def test_guides_say_prize() -> None:
+    found = [
+        f"{path.relative_to(ROOT)}:{n}: {line.strip()}"
+        for path in _guides()
+        for n, line in enumerate(path.read_text().splitlines(), 1)
+        if GUIDE_WORDS.search(line)
+        and not any(sub in line for sub in GUIDE_ALLOWED_SUBSTRINGS)
+    ]
+    assert found == []
+
+
+def test_server_guide_has_upgrade_notes_for_0_5() -> None:
+    text = (ROOT / "docs/server-setup.md").read_text()
+    assert "### Upgrading to 0.5" in text
+    notes = text.split("### Upgrading to 0.5", 1)[1].split("\n## ", 1)[0]
+    assert "/admin/raffle/prize/" in notes
+    assert "prize_title" in notes
