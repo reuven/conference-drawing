@@ -1,0 +1,65 @@
+"""The app says "prize", not "book": pin the wording people read (spec v0.5.0).
+
+The prize can be anything, so templates, labels, messages, comments and
+docstrings say prize, picture and physical. The few lines that must keep a
+0.4 name (storage, Drip's kept property, an old migration's import) are
+allowlisted by file and substring.
+"""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src" / "conference_drawing"
+BOOK_WORDS = re.compile(r"\b(books?|covers?|printed book)\b", re.IGNORECASE)
+
+# (file name, substring that makes the line allowed)
+SRC_ALLOWED = {
+    ("payloads.py", '"book_title"'),
+    ("payloads.py", "book_title` is kept"),
+    ("models.py", '"raffle_book"'),
+    ("models.py", 'db_column="cover"'),
+    ("models.py", 'db_column="book_id"'),
+    ("models.py", "(`raffle_book`,"),
+    ("models.py", "`cover`), so 0.4"),
+    ("validators.py", "cover_upload_to"),
+    ("validators.py", '"covers"'),
+    ("validators.py", "`covers/<random hex>"),
+}
+
+
+def _offending(paths: list[Path], allowed: set[tuple[str, str]]) -> list[str]:
+    """Lines that use a book word and aren't allowlisted, as `path:line: text`."""
+    found = []
+    for path in paths:
+        for n, line in enumerate(path.read_text().splitlines(), 1):
+            if not BOOK_WORDS.search(line):
+                continue
+            if any(path.name == name and sub in line for name, sub in allowed):
+                continue
+            found.append(f"{path.relative_to(ROOT)}:{n}: {line.strip()}")
+    return found
+
+
+def _source_files() -> list[Path]:
+    return sorted(
+        p
+        for p in SRC.rglob("*")
+        if p.suffix in {".py", ".html", ".css", ".js", ".txt"}
+        and "migrations" not in p.parts
+    )
+
+
+def test_no_book_words_in_people_facing_source() -> None:
+    assert _source_files(), "found no source files to check"
+    assert _offending(_source_files(), SRC_ALLOWED) == []
+
+
+def test_flyer_prize_classes_exist_in_print_css() -> None:
+    """A class renamed in the flyer but not in print.css silently drops its layout."""
+    flyer = (SRC / "raffle/templates/raffle/booth/flyer.html").read_text()
+    css = (SRC / "raffle/static/raffle/print.css").read_text()
+    prize_list = re.search(r'<ul class="([^"]+)">\s*{% for prize in prizes %}', flyer)
+    assert prize_list is not None, "the flyer's prize list wasn't found"
+    assert prize_list[1] == "prizes"
+    assert re.search(r"\.flyer \.prizes\b", css)
