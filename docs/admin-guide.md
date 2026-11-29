@@ -82,10 +82,11 @@ it one or more **prize lines**, each a prize, a quantity, and a kind:
 
 - **Physical**: something you hand over at the booth. The winner must be
   there.
-- **Digital**: an ebook, course, license or other download. It has a prize URL (which may contain
-  `{code}`) and either a pool of unique codes, pasted one per line, or one
-  shared code. The app won't start a drawing whose pool has fewer unused codes
-  than the quantity. Digital winners needn't be present: Drip emails them.
+- **Digital**: an ebook, course, license or other download. It has a prize
+  URL (which may contain `{code}`) and either a pool of unique codes, pasted
+  one per line, or one shared code. The app won't start a drawing whose pool
+  has fewer unused codes than the quantity. Digital winners needn't be
+  present: Drip emails them.
 
 ### 4. The flyer
 

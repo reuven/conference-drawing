@@ -42,7 +42,7 @@ their own phone. At set times we draw winners at random.
   called can still win a later drawing.
 - **"You can win once."** Each person wins at most one prize per conference,
   so more people get a chance.
-- **"Ebook winners get an email."** No need to stay for those.
+- **"Digital-prize winners get an email."** No need to stay for those.
 
 ## Signing in
 
