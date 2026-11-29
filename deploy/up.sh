@@ -28,8 +28,8 @@
 # /var/log/conference-drawing-install.log on the server; read that, then
 # rerun up.sh.
 #
-# --restore loads a backup.sh tarball (books, prizes, codes, media) into a
-# fresh install, so a new conference starts with the last one's books.
+# --restore loads a backup.sh tarball (prizes, prize lines, codes, media) into a
+# fresh install, so a new conference starts with the last one's prizes.
 #
 # Secrets: DRIP_API_KEY and DRIP_ACCOUNT_ID are copied from this checkout's
 # .env (never ~/.env) if present. Test hooks: CD_LAPTOP_ENV_FILE overrides it,
