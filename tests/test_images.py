@@ -10,9 +10,9 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 
-from conference_drawing.raffle.models import Book, InstallSettings
+from conference_drawing.raffle.models import InstallSettings, Prize
 from conference_drawing.raffle.validators import (
-    cover_upload_to,
+    prize_image_upload_to,
     reencode_image,
     validate_logo,
 )
@@ -182,46 +182,48 @@ def test_saving_install_settings_logo_stores_it_without_metadata(media: Path) ->
 
 
 @pytest.mark.django_db
-def test_saving_a_book_cover_stores_it_without_metadata_under_a_random_name(
+def test_saving_a_prize_image_stores_it_without_metadata_under_a_random_name(
     media: Path,
 ) -> None:
-    cover = _upload(
+    image = _upload(
         Image.new("RGB", (20, 10), "red"), "PNG", "cover.pdf", exif=_gps_exif()
     )
-    book = Book.objects.create(title="B", cover=cover)
-    assert re.fullmatch(r"covers/[0-9a-f]{32}\.png", str(book.cover.name))
+    prize = Prize.objects.create(title="B", image=image)
+    assert re.fullmatch(r"covers/[0-9a-f]{32}\.png", str(prize.image.name))
     assert dict(_stored(media / "covers").getexif()) == {}
 
 
 @pytest.mark.django_db
-def test_resaving_a_book_does_not_rewrite_the_stored_cover(media: Path) -> None:
-    book = Book.objects.create(
-        title="B", cover=_upload(Image.new("RGB", (4, 4), "red"), "PNG", "c.png")
+def test_resaving_a_prize_does_not_rewrite_the_stored_image(media: Path) -> None:
+    prize = Prize.objects.create(
+        title="B", image=_upload(Image.new("RGB", (4, 4), "red"), "PNG", "c.png")
     )
-    name = str(book.cover.name)
+    name = str(prize.image.name)
     before = (media / name).stat().st_mtime_ns
-    book.title = "Renamed"
-    book.save()
-    assert book.cover.name == name
+    prize.title = "Renamed"
+    prize.save()
+    assert prize.image.name == name
     assert (media / name).stat().st_mtime_ns == before
 
 
-def test_cover_validation_matches_logos() -> None:
-    field = Book._meta.get_field("cover")
+def test_image_validation_matches_logos() -> None:
+    field = Prize._meta.get_field("image")
     html = SimpleUploadedFile("c.png", b"<html></html>")
     with pytest.raises(ValidationError):
-        field.clean(html, Book())
+        field.clean(html, Prize())
     big = SimpleUploadedFile("c.png", b"\x89PNG" + b"0" * (3 * 1024 * 1024))
     with pytest.raises(ValidationError, match="2 MB"):
-        field.clean(big, Book())
+        field.clean(big, Prize())
 
 
-def test_cover_upload_name_ignores_user_name_and_uses_detected_extension() -> None:
-    book = Book(cover=_upload(Image.new("RGB", (4, 4)), "GIF", "../x.pdf"))
-    assert re.fullmatch(r"covers/[0-9a-f]{32}\.gif", cover_upload_to(book, "x.pdf"))
-    bad = Book(cover=SimpleUploadedFile("x.png", b"nope"))
+def test_image_upload_name_ignores_user_name_and_uses_detected_extension() -> None:
+    prize = Prize(image=_upload(Image.new("RGB", (4, 4)), "GIF", "../x.pdf"))
+    assert re.fullmatch(
+        r"covers/[0-9a-f]{32}\.gif", prize_image_upload_to(prize, "x.pdf")
+    )
+    bad = Prize(image=SimpleUploadedFile("x.png", b"nope"))
     with pytest.raises(ValidationError):
-        cover_upload_to(bad, "x.png")
+        prize_image_upload_to(bad, "x.png")
 
 
 def test_jpeg_and_gif_comments_are_dropped() -> None:
@@ -288,3 +290,19 @@ def test_animated_webp_keeps_its_color_profile() -> None:
     )
     out = Image.open(io.BytesIO(reencode_image(anim).read()))
     assert out.info["icc_profile"] == icc
+
+
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
+def test_still_image_keeps_its_color_profile(fmt: str) -> None:
+    """Re-encoding drops EXIF but keeps the ICC profile, so colors don't shift."""
+    from PIL import ImageCms
+
+    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    still = _upload(Image.new("RGB", (8, 8), "red"), fmt, icc_profile=icc)
+    assert _reopen(reencode_image(still)).info.get("icc_profile") == icc
+
+
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP"])
+def test_still_image_without_a_color_profile_gets_none(fmt: str) -> None:
+    plain = _upload(Image.new("RGB", (8, 8), "red"), fmt)
+    assert not _reopen(reencode_image(plain)).info.get("icc_profile")

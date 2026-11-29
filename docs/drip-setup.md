@@ -42,12 +42,13 @@ time of the pick. Its properties:
 
 | Property | Value |
 |---|---|
-| `book_title` | The book's title. |
+| `prize_title` | The prize's title. |
+| `book_title` | The same title, kept for emails written before 0.5; use `prize_title` in new ones. |
 | `coupon_code` | The winner's code from the pool, or the line's shared code; empty if the line has none. |
 | `prize_url` | The prize URL with `{code}` replaced by the (percent-encoded) code. |
 | `conference` | The conference's name. |
 
-In a Drip email or workflow, read them as `{{ event.book_title }}`,
+In a Drip email or workflow, read them as `{{ event.prize_title }}`,
 `{{ event.coupon_code }}`, `{{ event.prize_url }}`, and
 `{{ event.conference }}`. See Drip's help article
 [Call Event Properties with Liquid](https://help.drip.com/hc/en-us/articles/4424710466957-Call-Event-Properties-with-Liquid).

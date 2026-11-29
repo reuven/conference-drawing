@@ -25,11 +25,13 @@ def app_log() -> Iterator[io.StringIO]:
     [handler] = [h for h in logging.getLogger().handlers if h.name == "stderr"]
     assert isinstance(handler, logging.StreamHandler)
     buffer = io.StringIO()
-    previous = handler.setStream(buffer)
+    # Not setStream(): it flushes the old stream, which mutmut's runner may
+    # already have closed (its stats pass captures stderr, then closes it).
+    previous, handler.stream = handler.stream, buffer
     try:
         yield buffer
     finally:
-        handler.setStream(previous)
+        handler.stream = previous
 
 
 @pytest.mark.parametrize(

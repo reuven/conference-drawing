@@ -1,4 +1,4 @@
-"""Drawing times and books as printed for attendees (entry page, thanks, flyer).
+"""Drawing times and prizes as shown to attendees (entry page, thanks, flyer).
 
 One place decides which drawings are public, how a time is worded and what the
 prize rule says, so the web pages and the printed flyer cannot drift apart.
@@ -8,10 +8,10 @@ import datetime
 
 from django.db.models import QuerySet
 
-from .models import Book, Conference, Drawing, PrizeLine
+from .models import Conference, Drawing, Prize, PrizeLine
 from .timezones import to_local
 
-MUST_BE_PRESENT = "You must be present to win a printed book."
+MUST_BE_PRESENT = "You must be present to win a physical prize."
 
 
 def list_join(parts: list[str]) -> str:
@@ -34,20 +34,20 @@ def upcoming_drawings(conference: Conference) -> QuerySet[Drawing]:
     ).order_by("scheduled_at", "id")
 
 
-def books_in(drawings: QuerySet[Drawing]) -> list[Book]:
-    """Each book in `drawings`' prize lines once, in order of first appearance."""
-    book_ids = (
+def prizes_in(drawings: QuerySet[Drawing]) -> list[Prize]:
+    """Each prize in `drawings`' prize lines once, in order of first appearance."""
+    prize_ids = (
         PrizeLine.objects.filter(drawing__in=drawings)
         .order_by("drawing__scheduled_at", "drawing_id", "position", "id")
-        .values_list("book_id", flat=True)
+        .values_list("prize_id", flat=True)
     )
-    ordered_ids = list(dict.fromkeys(book_ids))
-    books_by_id = Book.objects.in_bulk(ordered_ids)
-    return [books_by_id[i] for i in ordered_ids]
+    ordered_ids = list(dict.fromkeys(prize_ids))
+    prizes_by_id = Prize.objects.in_bulk(ordered_ids)
+    return [prizes_by_id[i] for i in ordered_ids]
 
 
 def schedule_context(conference: Conference) -> dict[str, object]:
-    """Drawing times (in the conference's zone) and books for the entry/thanks pages."""
+    """Drawing times (in the conference's zone) and prizes for entry/thanks pages."""
     drawings = upcoming_drawings(conference)
     times = [
         format_time(to_local(when, conference.time_zone))
@@ -56,7 +56,7 @@ def schedule_context(conference: Conference) -> dict[str, object]:
     return {
         "conference": conference,
         "drawing_times": list_join(times),
-        "books": books_in(drawings),
+        "prizes": prizes_in(drawings),
         "must_be_present": MUST_BE_PRESENT,
     }
 

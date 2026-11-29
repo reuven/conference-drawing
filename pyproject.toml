@@ -1,7 +1,7 @@
 [project]
 name = "conference-drawing"
-version = "0.4.0"
-description = "Self-hosted Django app for running book raffles at a conference booth"
+version = "0.5.0"
+description = "Self-hosted Django app for running prize drawings at a conference booth"
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
@@ -112,5 +112,11 @@ only_mutate = [
 # database settings) applies there too. e2e needs a browser, and tests/deploy
 # runs the deploy scripts; neither exercises the mutated modules. deploy/ is
 # still copied: test_auth checks that owner_password.sh validates passwords.
-pytest_add_cli_args = ["-m", "not e2e", "--ignore=tests/deploy"]
+# test_wording scans source text, which mutmut rewrites in mutants/.
+pytest_add_cli_args = [
+    "-m",
+    "not e2e",
+    "--ignore=tests/deploy",
+    "--ignore=tests/test_wording.py",
+]
 also_copy = ["deploy"]

@@ -15,6 +15,7 @@ _IGNORED = {"BEGIN;", "COMMIT;"}
         "0011_newsletter_names",
         "0012_newsletter_defaults",
         "0016_book_cover_validated",
+        "0017_book_to_prize",
     ],
 )
 def test_rename_migration_emits_no_sql(db: None, name: str) -> None:

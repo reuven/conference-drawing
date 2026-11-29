@@ -1,7 +1,7 @@
 {% if mode == "winners" %}
 <h1>{% if is_open %}Drawing now{% else %}Winners{% endif %}</h1>
 {% for line in lines %}
-<section class="book">
+<section class="prize">
   <h2>{{ line.title }}</h2>
   <ul>
     {% for name in line.names %}<li>{{ name }}</li>{% empty %}<li class="none">No winner yet</li>{% endfor %}

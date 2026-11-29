@@ -191,11 +191,11 @@ def drawing(conference: Conference) -> Drawing:
     """A scheduled drawing: two physical copies and one digital, six entrants."""
     drawing = factories.make_drawing(conference)
     factories.make_prize_line(
-        drawing, book=factories.make_book(title="Python Tricks"), quantity=2
+        drawing, prize=factories.make_prize(title="Python Tricks"), quantity=2
     )
     factories.make_prize_line(
         drawing,
-        book=factories.make_book(title="Pandas Workout (ebook)"),
+        prize=factories.make_prize(title="Pandas Workout (ebook)"),
         kind=PrizeLine.Kind.DIGITAL,
         url_template="https://example.com/redeem?code={code}",
         code_mode=PrizeLine.CodeMode.SHARED,

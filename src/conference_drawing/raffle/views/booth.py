@@ -95,7 +95,7 @@ class SlotView:
 
 @dataclass
 class LineView:
-    """A prize line (one book) and its copies."""
+    """A prize line (one prize) and its copies."""
 
     line: PrizeLine
     slots: list[SlotView]
@@ -211,7 +211,7 @@ def _row(
 def _build(drawing: Drawing) -> list[LineView]:
     """Read the drawing's lines, copies and picks fresh from the database."""
     show_codes = drip_settings() is None
-    lines = PrizeLine.objects.filter(drawing=drawing).select_related("book")
+    lines = PrizeLine.objects.filter(drawing=drawing).select_related("prize")
     picks = list(
         Pick.objects.filter(prize_line__drawing=drawing)
         .exclude(status=Pick.Status.VOID)
@@ -553,7 +553,7 @@ def _act(
 @require_POST
 @_refresh_on_404
 def claim(request: HttpRequest, pk: int) -> HttpResponse:
-    """The winner came to the booth and took the book."""
+    """The winner came to the booth and took the prize."""
     return _act(request, pk, lambda p: mark_claimed(p, now=timezone.now()))
 
 

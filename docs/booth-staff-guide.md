@@ -5,10 +5,10 @@ is going on, and what to tell people who want to enter.
 
 ## What's going on
 
-We're giving away books. Anyone at the conference can enter, for free, on
+We're giving away prizes. Anyone at the conference can enter, for free, on
 their own phone. At set times we draw winners at random.
 
-- **Printed books** are handed over at the booth, so the winner has to be
+- **Physical prizes** are handed over at the booth, so the winner has to be
   there when their name is called.
 - **Ebooks and other digital prizes** are emailed to the winner, so they
   don't need to be there.
@@ -35,14 +35,14 @@ their own phone. At set times we draw winners at random.
 - **"Enter before the drawing starts."** A drawing only includes people who
   entered before it began. Entering later still counts for the drawings that
   come after.
-- **"Be here at drawing time to win a printed book."** The times are on the
-  flyer and on the thanks page. If a printed book's winner isn't here, we
+- **"Be here at drawing time to win a physical prize."** The times are on the
+  flyer and on the thanks page. If a physical prize's winner isn't here, we
   draw someone else on the spot.
 - **"Missed your name? You're still in."** Someone who wasn't here when
   called can still win a later drawing.
 - **"You can win once."** Each person wins at most one prize per conference,
   so more people get a chance.
-- **"Ebook winners get an email."** No need to stay for those.
+- **"Digital-prize winners get an email."** No need to stay for those.
 
 ## Signing in
 
@@ -66,10 +66,10 @@ password, or a page says "not found" when it shouldn't? Ask the organizer.
 
 The organizer, or a helper who has signed in, starts the drawing on their
 phone, and the winners' names appear there (and on the booth screen, if there
-is one). For a printed book:
+is one). For a physical prize:
 
 1. Call the name out.
-2. If the person comes forward, hand over the book. Whoever runs
+2. If the person comes forward, hand over the prize. Whoever runs
    the drawing taps **Claimed**.
 3. If nobody comes forward after a reasonable wait, whoever runs
    the drawing taps **Not here**, and a new name is drawn right away.
@@ -91,7 +91,7 @@ The entry form has a link, "How your information is used", that explains it.
 
 **"Can I enter for my friend?"**
 Best if the friend enters on their own phone: entering means agreeing to the
-follow-up email, and that should be their choice. A printed book goes only to
+follow-up email, and that should be their choice. A physical prize goes only to
 the person whose name is called, if they're here.
 
 **"I entered twice by mistake."**

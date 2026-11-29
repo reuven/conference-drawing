@@ -1,9 +1,10 @@
 # conference-drawing
 
-A self-hosted web app for giving away books at a conference booth. Visitors
-scan a QR code and enter on their phones; you run the drawings from your own
-phone at the booth; afterward the entrants go to
-[Drip](https://www.drip.com/) with tags, and Drip sends the follow-up email.
+A self-hosted web app for giving away prizes at a conference booth
+(for example, books, swag, or software licenses). Visitors scan a QR code
+and enter on their phones; you run the drawings from your own phone at the
+booth; afterward the entrants go to [Drip](https://www.drip.com/) with tags,
+and Drip sends the follow-up email.
 
 One install has one owner and serves one conference after another. The owner
 can add helpers who sign in to run a conference's drawings.
@@ -12,13 +13,13 @@ What it does:
 
 - Sets up a conference: dates, time zone, booth location, an exclusion list
   (you and your staff), optional entry questions, and a schedule of drawings
-  with prizes (a book, a quantity, printed or digital).
-- Prints a flyer with a QR code, the books, the schedule, and the "you must be
+  with prizes (a prize, a quantity, physical or digital).
+- Prints a flyer with a QR code, the prizes, the schedule, and the "you must be
   present" line.
 - Takes entries on a phone-friendly form, one entry per email address, with a
   consent record for each.
 - Runs each drawing from a phone: fair random picks, Claimed / Not here for
-  printed books with an immediate redraw, and digital prizes sent through
+  physical prizes with an immediate redraw, and digital prizes sent through
   Drip. An optional full-screen display works for a booth monitor.
 - After the conference, wraps up: every entrant goes to Drip with tags, and
   you can export a CSV and delete the entrants. The conference's address then

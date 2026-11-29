@@ -1,4 +1,4 @@
-"""The printable booth flyer: QR code to the entry page, books, schedule, rule."""
+"""The printable booth flyer: QR code to the entry page, prizes, schedule, rule."""
 
 import segno
 from django.contrib.auth.decorators import login_required
@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from ..access import conference_or_404
-from ..schedule import MUST_BE_PRESENT, books_in, days, upcoming_drawings
+from ..schedule import MUST_BE_PRESENT, days, prizes_in, upcoming_drawings
 
 
 @login_required
@@ -31,7 +31,7 @@ def flyer(request: HttpRequest, slug: str) -> HttpResponse:
             "conference": conference,
             "qr_svg": qr,
             "short_url": entry_url.split("://", 1)[-1],
-            "books": books_in(upcoming_drawings(conference)),
+            "prizes": prizes_in(upcoming_drawings(conference)),
             "days": days(conference),
             "must_be_present": MUST_BE_PRESENT,
         },

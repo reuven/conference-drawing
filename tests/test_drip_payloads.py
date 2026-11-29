@@ -70,7 +70,8 @@ def test_won_prize_event_properties(
     assert event.action == "Won raffle prize"
     assert event.occurred_at == WHEN
     assert event.properties == {
-        "book_title": pick.prize_line.book.title,
+        "prize_title": pick.prize_line.prize.title,
+        "book_title": pick.prize_line.prize.title,
         "coupon_code": "A&B",
         "prize_url": "https://example.com/redeem?c=A%26B",
         "conference": "PyCon US",
@@ -261,3 +262,22 @@ def test_subscriber_payload_drops_an_unsafe_first_name_from_a_stored_job() -> No
         {"email": "a@example.com", "first_name": "a\u202eb", "tags": ["t"]}
     )
     assert "first_name" not in sub.to_json()
+
+
+def test_winner_event_keeps_book_title(
+    conference_factory: Callable[..., Conference],
+    drawing_factory: Callable[..., Drawing],
+    prize_line_factory: Callable[..., PrizeLine],
+    entrant_factory: Callable[..., Entrant],
+    pick_factory: Callable[..., Pick],
+) -> None:
+    """Drip emails written before 0.5 use `book_title`; it carries the prize title."""
+    pick = _digital_pick(
+        conference_factory,
+        drawing_factory,
+        prize_line_factory,
+        entrant_factory,
+        pick_factory,
+    )
+    props = won_prize_event(pick).properties
+    assert props["book_title"] == props["prize_title"] == pick.prize_line.prize.title

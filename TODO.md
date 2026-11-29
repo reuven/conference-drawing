@@ -103,3 +103,19 @@ Spec: `docs/superpowers/specs/2026-11-26-security-hardening-design.md`
 - [x] 8. Drip fixes (lease timing, 429 backoff, deadline, first name)
 - [x] 9. Deploy fixes (snapshot age, key rotation, PostgreSQL log, systemd)
 - [x] 10. Docs, privacy text, probe re-run, mutation testing, e2e, version 0.4.0
+- [x] Release v0.4.0 (CI gate on the branch, tag) and deploy to wp2
+
+## v0.5.0 — prizes, not books
+
+Plan: `docs/superpowers/plans/2026-11-29-generic-prizes.md`
+Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
+
+- [x] Design doc approved (Reuven, 2026-11-29)
+- [x] Implementation plan written
+- [x] 1. `Book` → `Prize` in the code; table and columns keep 0.4 names (state-only migration)
+- [x] 2. Drip events carry `prize_title`, keep `book_title`
+- [x] 3. Pages, flyer, admin and comments say prize; pin test
+- [x] 4. Guides, README, package description; 0.5 upgrade notes
+- [x] 5. Version 0.5.0, mutmut on changed modules
+- [ ] Release v0.5.0 (CI gate on the branch, tag)
+- [ ] Upgrade wp2 when Reuven is ready

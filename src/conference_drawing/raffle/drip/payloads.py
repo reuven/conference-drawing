@@ -120,7 +120,9 @@ def won_prize_event(pick: Pick) -> EventPayload:
         email=pick.entrant.email,
         action="Won raffle prize",
         properties={
-            "book_title": line.book.title,
+            "prize_title": line.prize.title,
+            # Same value, kept for Drip emails written before 0.5.
+            "book_title": line.prize.title,
             "coupon_code": code,
             "prize_url": render_prize_url(line.url_template, code),
             "conference": line.drawing.conference.name,

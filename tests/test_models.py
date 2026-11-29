@@ -14,7 +14,6 @@ from conference_drawing.raffle.csv_export import write_csv
 from conference_drawing.raffle.models import (
     RESERVED_QUESTION_KEYS,
     AuditEvent,
-    Book,
     Conference,
     CouponCode,
     Drawing,
@@ -22,6 +21,7 @@ from conference_drawing.raffle.models import (
     InstallSettings,
     OutboxJob,
     Pick,
+    Prize,
     PrizeLine,
     Question,
     validate_time_zone,
@@ -57,20 +57,20 @@ def test_install_settings_str(db: None) -> None:
     assert str(InstallSettings.get()) == "Install settings"
 
 
-# --- Book ------------------------------------------------------------------
+# --- Prize -----------------------------------------------------------------
 
 
-def test_book_str_and_blank_optional_fields(book_factory: Factory) -> None:
-    book = book_factory(title="Python Morsels")
-    book.full_clean()
-    assert str(book) == "Python Morsels"
-    assert book.link == ""
+def test_prize_str_and_blank_optional_fields(prize_factory: Factory) -> None:
+    prize = prize_factory(title="Python Morsels")
+    prize.full_clean()
+    assert str(prize) == "Python Morsels"
+    assert prize.link == ""
 
 
 @pytest.mark.parametrize("bad", ["a\nb", "x\n", "\nx", " x", "x "])
-def test_book_title_rejects_newlines_and_unstripped_values(bad: str) -> None:
+def test_prize_title_rejects_newlines_and_unstripped_values(bad: str) -> None:
     with pytest.raises(ValidationError):
-        Book(title=bad).full_clean()
+        Prize(title=bad).full_clean()
 
 
 # --- Conference ------------------------------------------------------------
@@ -313,16 +313,16 @@ def drawing(conference_factory: Factory, drawing_factory: Factory) -> Drawing:
     return d
 
 
-def _line(drawing: Drawing, book_factory: Factory, **kw: Any) -> PrizeLine:
-    return PrizeLine(drawing=drawing, book=book_factory(), **kw)
+def _line(drawing: Drawing, prize_factory: Factory, **kw: Any) -> PrizeLine:
+    return PrizeLine(drawing=drawing, prize=prize_factory(), **kw)
 
 
-def test_physical_line_valid(drawing: Drawing, book_factory: Factory) -> None:
-    _line(drawing, book_factory, kind="physical", quantity=2).full_clean()
+def test_physical_line_valid(drawing: Drawing, prize_factory: Factory) -> None:
+    _line(drawing, prize_factory, kind="physical", quantity=2).full_clean()
 
 
 def test_physical_line_rejects_code_fields(
-    drawing: Drawing, book_factory: Factory
+    drawing: Drawing, prize_factory: Factory
 ) -> None:
     for extra in (
         {"code_mode": "pool"},
@@ -331,49 +331,49 @@ def test_physical_line_rejects_code_fields(
         {"url_template": "https://x.example/{code}"},
     ):
         with pytest.raises(ValidationError):
-            _line(drawing, book_factory, kind="physical", **extra).full_clean()
+            _line(drawing, prize_factory, kind="physical", **extra).full_clean()
 
 
 def test_digital_line_requires_url_and_code_source(
-    drawing: Drawing, book_factory: Factory
+    drawing: Drawing, prize_factory: Factory
 ) -> None:
     with pytest.raises(ValidationError):
-        _line(drawing, book_factory, kind="digital").full_clean()
+        _line(drawing, prize_factory, kind="digital").full_clean()
     with pytest.raises(ValidationError):
         _line(
             drawing,
-            book_factory,
+            prize_factory,
             kind="digital",
             url_template="https://x.example/{code}",
         ).full_clean()
     with pytest.raises(ValidationError):
-        _line(drawing, book_factory, kind="digital", code_mode="pool").full_clean()
+        _line(drawing, prize_factory, kind="digital", code_mode="pool").full_clean()
 
 
 def test_digital_shared_needs_shared_code(
-    drawing: Drawing, book_factory: Factory
+    drawing: Drawing, prize_factory: Factory
 ) -> None:
     with pytest.raises(ValidationError):
         _line(
             drawing,
-            book_factory,
+            prize_factory,
             kind="digital",
             url_template="https://x.example/{code}",
             code_mode="shared",
         ).full_clean()
 
 
-def test_digital_lines_valid(drawing: Drawing, book_factory: Factory) -> None:
+def test_digital_lines_valid(drawing: Drawing, prize_factory: Factory) -> None:
     _line(
         drawing,
-        book_factory,
+        prize_factory,
         kind="digital",
         url_template="https://x.example/{code}",
         code_mode="pool",
     ).full_clean()
     _line(
         drawing,
-        book_factory,
+        prize_factory,
         kind="digital",
         url_template="https://x.example/{code}",
         code_mode="shared",
@@ -382,12 +382,12 @@ def test_digital_lines_valid(drawing: Drawing, book_factory: Factory) -> None:
 
 
 def test_digital_pool_rejects_shared_code(
-    drawing: Drawing, book_factory: Factory
+    drawing: Drawing, prize_factory: Factory
 ) -> None:
     with pytest.raises(ValidationError):
         _line(
             drawing,
-            book_factory,
+            prize_factory,
             kind="digital",
             url_template="https://x.example/{code}",
             code_mode="pool",
@@ -395,23 +395,23 @@ def test_digital_pool_rejects_shared_code(
         ).full_clean()
 
 
-def test_quantity_must_be_positive(drawing: Drawing, book_factory: Factory) -> None:
+def test_quantity_must_be_positive(drawing: Drawing, prize_factory: Factory) -> None:
     with pytest.raises(ValidationError) as exc:
-        _line(drawing, book_factory, kind="physical", quantity=0).full_clean()
+        _line(drawing, prize_factory, kind="physical", quantity=0).full_clean()
     assert "quantity" in exc.value.message_dict
 
 
-def test_book_is_protected_from_deletion(
+def test_prize_is_protected_from_deletion(
     drawing: Drawing, prize_line_factory: Factory
 ) -> None:
     line = prize_line_factory(drawing)
     with pytest.raises(ProtectedError):
-        line.book.delete()
+        line.prize.delete()
 
 
 def test_prize_line_str(drawing: Drawing, prize_line_factory: Factory) -> None:
     line = prize_line_factory(drawing, quantity=3)
-    assert str(line) == f"3 x {line.book.title}"
+    assert str(line) == f"3 x {line.prize.title}"
 
 
 # --- CouponCode / Pick / AuditEvent / OutboxJob ------------------------------
@@ -574,3 +574,29 @@ def test_entries_per_network_per_hour_defaults_to_60_and_allows_zero(
     c.entries_per_network_per_hour = -1
     with pytest.raises(ValidationError):
         c.full_clean()
+
+
+def test_prize_reads_row_stored_by_0_4(conference_factory: Factory) -> None:
+    """0.5 renames Book to Prize in code only: a 0.4 row and picture still load."""
+    from django.db import connection
+
+    from conference_drawing.raffle.models import Prize
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO raffle_book (title, cover, link) VALUES (%s, %s, %s)",
+            ["T", "covers/abc.png", ""],
+        )
+    prize = Prize.objects.get(title="T")
+    assert prize.image.name == "covers/abc.png"
+
+    drawing = Drawing.objects.create(
+        conference=conference_factory(),
+        scheduled_at=datetime.datetime.now(datetime.UTC),
+    )
+    line = PrizeLine.objects.create(
+        drawing=drawing, prize=prize, kind=PrizeLine.Kind.PHYSICAL
+    )
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT book_id FROM raffle_prizeline WHERE id = %s", [line.pk])
+        assert cursor.fetchone() == (prize.pk,)

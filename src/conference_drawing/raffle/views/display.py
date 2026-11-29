@@ -48,9 +48,9 @@ def _winners(drawing: Drawing) -> list[dict[str, object]]:
     names: dict[int, list[str]] = {}
     for pick in picks:
         names.setdefault(pick.prize_line_id, []).append(pick.entrant.name)
-    lines = PrizeLine.objects.filter(drawing=drawing).select_related("book")
+    lines = PrizeLine.objects.filter(drawing=drawing).select_related("prize")
     return [
-        {"title": line.book.title, "names": names.get(line.pk, [])}
+        {"title": line.prize.title, "names": names.get(line.pk, [])}
         for line in lines.order_by("position", "id")
     ]
 
@@ -100,7 +100,7 @@ def display(request: HttpRequest, token: str) -> HttpResponse:
 
 @require_GET
 def panel(request: HttpRequest, token: str) -> HttpResponse:
-    """The swappable part: winners by book, or next drawing and entry count."""
+    """The swappable part: winners by prize, or next drawing and entry count."""
     conf = _conference_for(token)
     # No-store and noindex headers come from DefaultHeadersMiddleware (HTML).
     return render(request, "raffle/display/_panel.html", _context(conf, token))

@@ -205,7 +205,7 @@ def start_drawing(
         raise DrawingError("Another drawing is open. Close it first.")
     lines = list(
         PrizeLine.objects.filter(drawing=drawing)
-        .select_related("book")
+        .select_related("prize")
         .order_by("position", "id")
     )
     unused_codes: dict[int, list[CouponCode]] = {}
@@ -217,7 +217,7 @@ def start_drawing(
         )
         if len(codes) < line.quantity:
             raise DrawingError(
-                f"{line.book.title}: needs {line.quantity} codes, has {len(codes)}."
+                f"{line.prize.title}: needs {line.quantity} codes, has {len(codes)}."
             )
         unused_codes[line.pk] = codes
     drawing.status = Drawing.Status.OPEN
@@ -261,7 +261,7 @@ def _mark(
 
 @transaction.atomic
 def mark_claimed(pick: Pick, *, now: datetime.datetime) -> Pick:
-    """Record that a physical winner came to the booth and took the book."""
+    """Record that a physical winner came to the booth and took the prize."""
     drawing, pick = _mark(pick, Pick.Status.CLAIMED, now)
     _audit(drawing, AuditEvent.Kind.CLAIMED, now, pick)
     _finish_if_all_claimed(drawing, now)

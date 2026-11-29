@@ -51,19 +51,19 @@ body.flyer {
   list-style: none;
 }
 
-.flyer .books {
+.flyer .prizes {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.12in;
 }
 
-.flyer .books li {
+.flyer .prizes li {
   width: 1.2in;
   font-size: 10pt;
 }
 
-.flyer .books img {
+.flyer .prizes img {
   display: block;
   max-width: 100%;
   max-height: 1.6in;
@@ -82,7 +82,7 @@ body.flyer {
   }
 
   .flyer h2,
-  .flyer .books li {
+  .flyer .prizes li {
     break-after: avoid;
     break-inside: avoid;
   }

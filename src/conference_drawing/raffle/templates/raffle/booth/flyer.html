@@ -5,16 +5,16 @@
 {% block body_attrs %} class="flyer"{% endblock %}
 {% block content %}
 <h1>{{ conference.name }}</h1>
-<p class="lead">Scan to enter to win a book.</p>
+<p class="lead">Scan to enter to win a prize.</p>
 <div class="qr">{{ qr_svg|safe }}</div>
 <p class="short-url">{{ short_url }}</p>
-{% if books %}
-<h2>Books in the drawings</h2>
-<ul class="books">
-  {% for book in books %}
+{% if prizes %}
+<h2>Prizes in the drawings</h2>
+<ul class="prizes">
+  {% for prize in prizes %}
   <li>
-    {% if book.cover %}<img src="{{ book.cover.url }}" alt="Cover of {{ book.title }}">{% endif %}
-    <span>{{ book.title }}</span>
+    {% if prize.image %}<img src="{{ prize.image.url }}" alt="Picture of {{ prize.title }}">{% endif %}
+    <span>{{ prize.title }}</span>
   </li>
   {% endfor %}
 </ul>

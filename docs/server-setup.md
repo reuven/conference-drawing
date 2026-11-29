@@ -33,8 +33,8 @@ Why these numbers, as measured on a running install:
 
 - **Memory:** the web app (two workers) uses about 150 MB, the Drip worker
   about 70 MB and the app's PostgreSQL about 40 MB, so the app needs roughly
-  260 MB on top of Ubuntu and Caddy. The swap covers the rare peak: while it
-  re-encodes a very large animated logo or cover, one web worker can briefly
+  260 MB on top of Ubuntu and Caddy. The swap absorbs the rare peak: while it
+  re-encodes a very large animated logo or picture, one web worker can briefly
   need about 360 MB more. Only the owner can upload those. 512 MB servers are
   untested.
 - **Disk:** each release's Python environment is about 120 MB and the previous
@@ -215,6 +215,20 @@ systemctl start conference-drawing-web.socket conference-drawing-web conference-
 systemctl restart conference-drawing-web conference-drawing-drip
 ```
 
+### Upgrading to 0.5
+
+0.5 calls what you give away a **prize** instead of a book. It changes no
+data: one migration renames things in the code only, so the tables and stored
+pictures stay as they are and 0.4 still runs on the upgraded database.
+
+- The admin's prize pages move from `/admin/raffle/book/` to
+  `/admin/raffle/prize/`; update any bookmark.
+- Pages, the flyer and the booth say "prize" and "physical prize" where they
+  said "book" and "printed book".
+- Drip's `Won raffle prize` event gains `prize_title`. `book_title` is still
+  sent with the same value, so existing Drip emails keep working; see
+  [Setting up Drip](drip-setup.md).
+
 ### Upgrading to 0.4
 
 0.4 adds database columns: an `email_key` on each entrant (the lowercased
@@ -222,9 +236,9 @@ mailbox with any `+tag` removed, filled in for existing entrants) and the
 per-network entry limit on each conference. Both are add-only, so 0.3 still
 runs on the new database.
 
-Logos and covers uploaded before 0.4 keep their metadata and original
-filenames. 0.4 cleans uploads as they come in, so re-upload an older logo or
-cover to clean it.
+Logos and prize pictures uploaded before 0.4 keep their metadata and
+original filenames. 0.4 cleans uploads as they come in, so re-upload an older
+logo or picture to clean it.
 
 The units are also tighter (see
 [Hardening the services](#hardening-the-services)), and on a PostgreSQL the
@@ -334,7 +348,7 @@ removes old ones for you.
 
 **Starting a new server from a backup.** `--restore` loads a backup into a
 **fresh** install (run `down.sh` first if the app is already there), so the
-new site starts with the old one's books, prizes, and codes:
+new site starts with the old one's prizes, prize lines, and codes:
 
 ```sh
 deploy/up.sh <server> <domain> --restore backups/<file>.tar.gz
@@ -429,7 +443,7 @@ with mode 0600.
 | `CD_DB_HOST` | empty (the local socket) | Host or socket directory. Homebrew: `/tmp`. |
 | `CD_DB_PORT` | empty | Port, if not the default. |
 | `CD_DB_PASSWORD` | empty | Password. Leave empty for socket login; for a TCP setup only. |
-| `CD_DATA_DIR` | `var/` in the project | Where static files and uploaded covers and logos live. |
+| `CD_DATA_DIR` | `var/` in the project | Where static files and uploaded prize pictures and logos live. |
 | `CD_ENV_FILE` | `.env` in the project | The file to read settings from. |
 | `CD_VERSION_FILE` | none | A JSON file the deploy writes; the footer and `/version` show it. |
 | `DRIP_ACCOUNT_ID` | none | Your Drip account id (digits). Set both Drip values or neither. |

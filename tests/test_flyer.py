@@ -13,7 +13,7 @@ from django.urls import clear_url_caches, reverse
 
 from conference_drawing import urls as cd_urls
 from conference_drawing.raffle.models import Conference, Drawing, PrizeLine
-from tests.factories import make_book
+from tests.factories import make_prize
 
 URL = "booth-flyer"
 
@@ -93,24 +93,26 @@ def test_flyer_links_print_css(owner: Client, conference: Conference) -> None:
     assert "raffle/print.css" in html
 
 
-def test_flyer_lists_each_book_once(
+def test_flyer_lists_each_prize_once(
     owner: Client,
     conference: Conference,
     drawing_factory: Callable[..., Drawing],
     prize_line_factory: Callable[..., PrizeLine],
 ) -> None:
-    shared = make_book(title="Shared Title", cover="covers/shared.png")
-    other = make_book(title="Plain Title")
+    shared = make_prize(title="Shared Title", image="covers/shared.png")
+    other = make_prize(title="Plain Title")
     first = drawing_factory(conference)
     second = drawing_factory(
         conference,
         scheduled_at=datetime.datetime(2027, 5, 12, 21, 0, tzinfo=datetime.UTC),
     )
-    prize_line_factory(first, book=shared)
-    prize_line_factory(first, book=other)
-    prize_line_factory(second, book=shared)
+    prize_line_factory(first, prize=shared)
+    prize_line_factory(first, prize=other)
+    prize_line_factory(second, prize=shared)
     html = _flyer(owner, conference)
-    assert html.count("Shared Title") == 2  # <img alt> + caption, one book
+    assert html.count("Shared Title") == 2  # <img alt> + caption, one prize
+    assert 'alt="Picture of Shared Title"' in html
+    assert "Scan to enter to win a prize." in html
     assert html.count("Plain Title") == 1
     assert html.count('src="/media/covers/shared.png"') == 1
     assert "/media/" not in html.replace("/media/covers/shared.png", "")
@@ -151,7 +153,7 @@ def test_flyer_omits_finished_drawings(
 
 def test_flyer_has_must_be_present_line(owner: Client, conference: Conference) -> None:
     html = _flyer(owner, conference)
-    assert "You must be present to win a printed book." in html
+    assert "You must be present to win a physical prize." in html
 
 
 def test_conference_page_links_to_flyer(owner: Client, conference: Conference) -> None:

@@ -70,23 +70,23 @@ def test_winner_status_counts_claimed_and_digital_only(
     drawing_factory: Callable[..., Any],
     prize_line_factory: Callable[..., PrizeLine],
     pick_factory: Callable[..., Pick],
-    book_factory: Callable[..., Any],
+    prize_factory: Callable[..., Any],
 ) -> None:
     conf = conference_factory()
     drawing = drawing_factory(conf)
     physical = prize_line_factory(
-        drawing, book=book_factory(title="Physical Book"), quantity=5
+        drawing, prize=prize_factory(title="Physical Book"), quantity=5
     )
     digital = prize_line_factory(
         drawing,
-        book=book_factory(title="Digital Book"),
+        prize=prize_factory(title="Digital Book"),
         kind=PrizeLine.Kind.DIGITAL,
         code_mode=PrizeLine.CodeMode.POOL,
         url_template="https://x.example/r?c={code}",
     )
     shared = prize_line_factory(
         drawing,
-        book=book_factory(title="Shared Book"),
+        prize=prize_factory(title="Shared Book"),
         kind=PrizeLine.Kind.DIGITAL,
         code_mode=PrizeLine.CodeMode.SHARED,
         shared_code="SHARE 1",

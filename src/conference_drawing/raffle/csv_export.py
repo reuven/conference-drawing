@@ -76,14 +76,14 @@ def _prize_cells(pick: Pick) -> tuple[str, str, str]:
     url = (
         render_prize_url(line.url_template, code) if code and line.url_template else ""
     )
-    return line.book.title, code, url
+    return line.prize.title, code, url
 
 
 def export_rows(conference: Conference) -> list[CsvRow]:
     """Build one row per entrant, in entry order, with a fixed number of queries."""
     tz = conference.time_zone
     winning = Pick.objects.filter(status__in=WINNING_STATUSES).select_related(
-        "prize_line__book", "couponcode"
+        "prize_line__prize", "couponcode"
     )
     entrants = (
         Entrant.objects.filter(conference=conference)
