@@ -67,7 +67,7 @@ def test_flyer_prize_classes_exist_in_print_css() -> None:
 
 # "covers" is also a verb in the guides ("one entry covers every drawing").
 GUIDE_WORDS = re.compile(
-    r"\bbooks?\b|\bcovers?\b(?! (every|running))|\bprinted (book|prize)",
+    r"\be?books?\b|\bcovers?\b(?! (every|running))|\bprinted (book|prize)",
     re.IGNORECASE,
 )
 GUIDE_ALLOWED_SUBSTRINGS = (
@@ -75,6 +75,8 @@ GUIDE_ALLOWED_SUBSTRINGS = (
     "raffle/book",
     "for example, books",
     "a book, a T-shirt",
+    "Ebooks and other digital prizes",
+    "an ebook, course",
     # The 0.5 upgrade notes name what changed.
     "instead of a book",
     'said "book"',
