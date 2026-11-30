@@ -228,6 +228,13 @@ pictures stay as they are and 0.4 still runs on the upgraded database.
 - Drip's `Won raffle prize` event gains `prize_title`. `book_title` is still
   sent with the same value, so existing Drip emails keep working; see
   [Setting up Drip](drip-setup.md).
+- Rolling back to 0.4 needs no database step. Afterward Django's list of
+  model types keeps an unused entry under the other version's name (one more
+  after you upgrade again). It does no harm. To tidy it, stop the units and
+  run `remove_stale_contenttypes` with the same `runuser` command as the 0.3
+  steps above, in place of `migrate raffle 0008`. It lists what it would
+  delete and asks first; that includes the admin's change history for the
+  unused entry.
 
 ### Upgrading to 0.4
 

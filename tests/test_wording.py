@@ -113,6 +113,7 @@ def test_server_guide_has_upgrade_notes_for_0_5() -> None:
     notes = text.split("### Upgrading to 0.5", 1)[1].split("\n## ", 1)[0]
     assert "/admin/raffle/prize/" in notes
     assert "prize_title" in notes
+    assert "remove_stale_contenttypes" in notes  # the rollback leftover
 
 
 @pytest.mark.parametrize("pattern", [BOOK_WORDS, GUIDE_WORDS], ids=["source", "guides"])
