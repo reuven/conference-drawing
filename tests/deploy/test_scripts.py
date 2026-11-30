@@ -223,6 +223,17 @@ def test_up_happy_path_installs_then_smoke_tests(up: Fakes) -> None:
     ]
 
 
+def test_up_waits_out_a_cold_start_on_the_first_health_check(up: Fakes) -> None:
+    """On wp2 (1 vCPU) the restarted app took ~30 s to answer its first request.
+
+    A 10 s limit gave up three times before it answered (0.5.0's deploy).
+    """
+    assert up.run([UP, HOST, DOMAIN], stdin=OWNER_INPUT).returncode == 0
+    (health,) = [c.key for c in up.calls("curl") if c.key.endswith("/health")]
+    args = health.split()
+    assert int(args[args.index("--max-time") + 1]) >= 60
+
+
 def _uploads(fakes: Fakes) -> Path:
     uploads = fakes.root / "uploads"
     uploads.mkdir()

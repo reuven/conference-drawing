@@ -28,3 +28,12 @@ def test_rename_migration_emits_no_sql(db: None, name: str) -> None:
         if line.strip() and line.strip() not in _IGNORED and not line.startswith("--")
     ]
     assert statements == []
+
+
+def test_migrations_match_the_models(db: None) -> None:
+    """0017 was written by hand; a model change without a migration fails here."""
+    out = io.StringIO()
+    try:
+        call_command("makemigrations", "--check", "--dry-run", stdout=out)
+    except SystemExit:  # makemigrations --check exits 1 when one is missing
+        pytest.fail(f"models and migrations differ:\n{out.getvalue()}")

@@ -119,3 +119,19 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 - [x] 5. Version 0.5.0, mutmut on changed modules
 - [x] Release v0.5.0 (CI gate on the branch, tag)
 - [x] Upgrade wp2 when Reuven is ready
+
+## v0.5.1 — small fixes before the announcement
+
+- [x] Deploy waits out the app's cold start instead of timing out (up.sh /health)
+- [x] Wording pin test also catches a lone "printed" (meaning a kind of prize)
+- [x] Test: the migrations match the models (`makemigrations --check`)
+- [x] Test: the admin labels a prize's image "Picture"
+- [x] Upgrade notes: after a rollback to 0.4, `remove_stale_contenttypes` tidies the leftover entry
+- [ ] Version 0.5.1, CI gate on the branch, tag
+- [ ] Upgrade wp2 (with Reuven's go-ahead)
+
+### Reuven, on the live server, before the next conference
+
+- [ ] A test drawing, start to wrap-up
+- [ ] A Drip test send: win a digital prize in that drawing with your own email
+- [ ] Optional: switch Drip winner emails from `book_title` to `prize_title`
