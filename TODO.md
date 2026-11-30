@@ -122,11 +122,11 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 
 ## v0.5.1 — small fixes before the announcement
 
-- [ ] Deploy waits out the app's cold start instead of timing out (up.sh /health)
-- [ ] Wording pin test also catches a lone "printed" (meaning a kind of prize)
-- [ ] Test: the migrations match the models (`makemigrations --check`)
-- [ ] Test: the admin labels a prize's image "Picture"
-- [ ] Upgrade notes: after a rollback to 0.4, `remove_stale_contenttypes` tidies the leftover entry
+- [x] Deploy waits out the app's cold start instead of timing out (up.sh /health)
+- [x] Wording pin test also catches a lone "printed" (meaning a kind of prize)
+- [x] Test: the migrations match the models (`makemigrations --check`)
+- [x] Test: the admin labels a prize's image "Picture"
+- [x] Upgrade notes: after a rollback to 0.4, `remove_stale_contenttypes` tidies the leftover entry
 - [ ] Version 0.5.1, CI gate on the branch, tag
 - [ ] Upgrade wp2 (with Reuven's go-ahead)
 
