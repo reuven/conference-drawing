@@ -9,9 +9,14 @@ allowlisted by file and substring.
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "conference_drawing"
-BOOK_WORDS = re.compile(r"\b(books?|covers?|printed book)\b", re.IGNORECASE)
+# "printed" alone meant a kind of prize; the flyer is still printed, and so is
+# the short address under its QR code.
+PRINTED = r"\bprinted\b(?! (flyer|under))"
+BOOK_WORDS = re.compile(rf"\b(books?|covers?)\b|{PRINTED}", re.IGNORECASE)
 
 # (file name, substring that makes the line allowed)
 SRC_ALLOWED = {
@@ -67,7 +72,7 @@ def test_flyer_prize_classes_exist_in_print_css() -> None:
 
 # "covers" is also a verb in the guides ("one entry covers every drawing").
 GUIDE_WORDS = re.compile(
-    r"\be?books?\b|\bcovers?\b(?! (every|running))|\bprinted (book|prize)",
+    rf"\be?books?\b|\bcovers?\b(?! (every|running))|{PRINTED}",
     re.IGNORECASE,
 )
 GUIDE_ALLOWED_SUBSTRINGS = (
@@ -108,3 +113,21 @@ def test_server_guide_has_upgrade_notes_for_0_5() -> None:
     notes = text.split("### Upgrading to 0.5", 1)[1].split("\n## ", 1)[0]
     assert "/admin/raffle/prize/" in notes
     assert "prize_title" in notes
+
+
+@pytest.mark.parametrize("pattern", [BOOK_WORDS, GUIDE_WORDS], ids=["source", "guides"])
+@pytest.mark.parametrize(
+    ("line", "flagged"),
+    [
+        ("Winners of printed prizes pick them up here.", True),
+        ("Take a printed copy home.", True),
+        ("Printed ones go home with the winner.", True),
+        ("Hand out the printed flyer.", False),
+        ("Type the short address printed under it.", False),
+    ],
+)
+def test_a_lone_printed_is_caught(
+    pattern: re.Pattern[str], line: str, flagged: bool
+) -> None:
+    """ "printed" as a kind of prize is "physical" now; the flyer is still printed."""
+    assert bool(pattern.search(line)) is flagged
