@@ -118,4 +118,4 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 - [x] 4. Guides, README, package description; 0.5 upgrade notes
 - [x] 5. Version 0.5.0, mutmut on changed modules
 - [x] Release v0.5.0 (CI gate on the branch, tag)
-- [ ] Upgrade wp2 when Reuven is ready
+- [x] Upgrade wp2 when Reuven is ready
