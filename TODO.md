@@ -128,7 +128,7 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 - [x] Test: the admin labels a prize's image "Picture"
 - [x] Upgrade notes: after a rollback to 0.4, `remove_stale_contenttypes` tidies the leftover entry
 - [x] Version 0.5.1, CI gate on the branch, tag
-- [ ] Upgrade wp2 (with Reuven's go-ahead)
+- [x] Upgrade wp2 (with Reuven's go-ahead)
 
 ### Reuven, on the live server, before the next conference
 
