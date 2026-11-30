@@ -1383,3 +1383,11 @@ def test_audit_events_admin_lists_ids_only_newest_first() -> None:
     assert model_admin.ordering == ("-at", "-id")
     assert model_admin.list_display == ("at", "drawing", "kind", "pick_id")
     assert model_admin.list_filter == ("drawing", "kind")
+
+
+def test_prize_admin_calls_the_image_a_picture(admin_client: Client) -> None:
+    """The column is still `cover`; the owner reads "Picture" (spec v0.5.0)."""
+    html = admin_client.get(reverse("admin:raffle_prize_add")).content.decode()
+    # Django 6 wraps a file input in a fieldset captioned by a legend.
+    assert "<legend>Picture:</legend>" in html
+    assert "Cover" not in html
