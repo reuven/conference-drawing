@@ -242,7 +242,9 @@ rm -f "$secrets"
 
 # 6. Smoke test over HTTPS, through Caddy.
 say "smoke testing https://$domain/"
-health=$(curl -fsS --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors "https://$domain/health")
+# The first request after a restart waits for gunicorn and Django to load
+# (~30 s on a 1-vCPU server), so give it a minute rather than retrying noisily.
+health=$(curl -fsS --max-time 60 --retry 5 --retry-delay 3 --retry-all-errors "https://$domain/health")
 [[ $health == *'"status": "ok"'* ]] || die "/health answered: $health"
 version=$(curl -fsS --max-time 10 "https://$domain/version")
 [[ $version == *"\"commit\": \"$COMMIT\""* ]] ||
