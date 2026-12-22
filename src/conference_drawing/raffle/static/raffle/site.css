@@ -80,6 +80,13 @@ textarea {
   border-radius: 0.5rem;
 }
 
+/* Addresses read left to right even in a Hebrew form, flush with its right edge. */
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"] {
+  direction: ltr;
+  text-align: end;
+}
+
 fieldset .field label,
 fieldset label {
   display: flex;
@@ -150,10 +157,33 @@ footer {
   margin-top: 2rem;
 }
 
+/* "v0.6.0 (abc1234)" keeps its order and parentheses inside a Hebrew footer. */
+.version {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* English / עברית: small, at the inline end of the page top, thumb-sized. */
+.language-switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.language-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem; /* 44px tap target */
+  padding: 0 0.5rem;
+}
+
 /* Honeypot: off-screen for people and screen readers, present for bots. */
 .hp {
   position: absolute;
-  left: -10000px;
+  inset-inline-start: -10000px; /* off the side a page can't scroll to, ltr or rtl */
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -215,7 +245,7 @@ footer {
 }
 
 .state {
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--muted);
