@@ -143,6 +143,30 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 - ~~Reuven: UptimeRobot check~~ Declined 2026-12-22: the conference runs a few hours
   and Reuven watches the site himself; an alert wouldn't change what he can do
 
+## v0.6.0 — Hebrew, per-conference texts, booth fixes (for hrus-2026, Thu 2026-12-24)
+
+Found in the 2026-12-22 evening test. Decisions (Reuven, 2026-12-22): each conference
+picks its language, English is the default, every attendee page has an
+English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsletter.
+
+- [ ] Each conference: language (English default, or Hebrew), its own follow-up
+      checkbox text, newsletter checkbox (site-wide text / none / its own text),
+      and "Use Drip" (on by default; off = nothing sent, codes shown at the booth)
+- [ ] Attendee pages in the conference's language, with a switch: entry, thanks,
+      not open, closed, rate limits, privacy; the flyer and booth display follow
+      the conference's language; Hebrew pages right to left. Booth and admin stay English
+- [ ] Hebrew translations (Claude drafts; Reuven reviews before the dry run)
+- [ ] Privacy page in plain words, no placeholder when there is no note; the
+      owner's note gets an optional Hebrew version. Draft notes for Reuven
+- [ ] A drawing's cutoff is the moment Start is tapped (was: the earlier of
+      the scheduled time and Start, which left out late-starting drawings' crowd)
+- [ ] Plain wording when nobody is left to draw
+- [ ] Booth page refreshes itself and says so while Drip jobs are pending
+- [ ] A site icon (stops the favicon.ico 404s)
+- [ ] Version 0.6.0, CI gate (unit + e2e), mutmut on changed modules, tag
+- [ ] Upgrade wp2 before the Wednesday-morning dry run
+- [ ] Reuven: Wednesday dry run, then set up hrus-2026
+
 ### Reuven, on the live server, before the next conference
 
 - [ ] A test drawing, start to wrap-up
