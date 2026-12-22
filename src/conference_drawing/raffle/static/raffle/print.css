@@ -13,7 +13,8 @@ body.flyer {
   text-align: center;
 }
 
-.flyer footer {
+.flyer footer,
+.flyer .language-switch {
   display: none;
 }
 
@@ -43,6 +44,8 @@ body.flyer {
   margin: 0;
   font: 700 16pt/1.2 ui-monospace, monospace;
   word-break: break-all;
+  direction: ltr; /* a URL stays left to right on a Hebrew flyer */
+  unicode-bidi: isolate;
 }
 
 .flyer ul {
