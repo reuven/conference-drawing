@@ -23,7 +23,7 @@ from ...keyed_hash import keyed_digest
 from ..after import resolve_after
 from ..entry_cap import network_entries_allowed, record_network_entry
 from ..forms import EntriesClosed, EntryForm
-from ..language import attendee_page, keep_language
+from ..language import attendee_page, keep_language, page_language
 from ..models import Conference, InstallSettings
 from ..schedule import schedule_context
 
@@ -96,8 +96,16 @@ def _peer_is_proxy(remote: str) -> bool:
 
 
 def rate_limited(request: HttpRequest, exception: Ratelimited) -> HttpResponse:
-    """Answer an over-limit POST with a friendly 429 (set as RATELIMIT_VIEW)."""
-    return render(request, "raffle/rate_limited.html", status=429)
+    """Answer an over-limit POST with a friendly 429 (set as RATELIMIT_VIEW).
+
+    The middleware calls this outside the entry view, so it works out the page
+    language itself, from the switch or the conference in the URL.
+    """
+    match = getattr(request, "resolver_match", None)
+    slug = match.kwargs.get("slug") if match is not None else None
+    conference = Conference.objects.filter(slug=slug).first() if slug else None
+    with translation.override(page_language(request, conference)):
+        return render(request, "raffle/rate_limited.html", status=429)
 
 
 # django-ratelimit is untyped; give the decorator a real signature so mypy

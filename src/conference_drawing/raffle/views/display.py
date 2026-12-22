@@ -13,10 +13,11 @@ import secrets
 
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.views.decorators.http import require_GET
 
 from ..models import Conference, Drawing, Entrant, Pick, PrizeLine
+from ..schedule import format_time
 from ..timezones import to_local
 
 RECENT = datetime.timedelta(minutes=30)
@@ -81,8 +82,7 @@ def _context(conf: Conference, token: str) -> dict[str, object]:
     )
     label = ""
     if upcoming is not None:
-        local = to_local(upcoming.scheduled_at, conf.time_zone)
-        label = local.strftime("%a %-I:%M %p")
+        label = format_time(to_local(upcoming.scheduled_at, conf.time_zone))
     return {
         **context,
         "mode": "idle",
@@ -95,7 +95,8 @@ def _context(conf: Conference, token: str) -> dict[str, object]:
 def display(request: HttpRequest, token: str) -> HttpResponse:
     """Full-screen page that then keeps itself current via the panel."""
     conf = _conference_for(token)
-    return render(request, "raffle/display/display.html", _context(conf, token))
+    with translation.override(conf.language):
+        return render(request, "raffle/display/display.html", _context(conf, token))
 
 
 @require_GET
@@ -103,4 +104,5 @@ def panel(request: HttpRequest, token: str) -> HttpResponse:
     """The swappable part: winners by prize, or next drawing and entry count."""
     conf = _conference_for(token)
     # No-store and noindex headers come from DefaultHeadersMiddleware (HTML).
-    return render(request, "raffle/display/_panel.html", _context(conf, token))
+    with translation.override(conf.language):
+        return render(request, "raffle/display/_panel.html", _context(conf, token))
