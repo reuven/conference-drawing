@@ -1,5 +1,5 @@
 {% extends "raffle/base.html" %}
-{% load static %}
+{% load static i18n %}
 {% block title %}{{ conference.name }}{% endblock %}
 {% block scripts %}<link rel="stylesheet" href="{% static 'raffle/display.css' %}">
 {% include "raffle/_htmx.html" %}{% endblock %}

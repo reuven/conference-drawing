@@ -719,6 +719,34 @@ def test_booth_shows_outbox_counts_and_retry_requeues(
     assert OutboxJob.objects.filter(attempts=0, status=J.Status.PENDING).count() == 2
 
 
+REFRESH = '<meta http-equiv="refresh" content="5">'
+
+
+def test_booth_page_refreshes_itself_while_drip_jobs_are_pending(
+    owner: Client, conference: Conference
+) -> None:
+    """A count that never moves looks stuck (found in the 2026-12-22 test)."""
+    url = reverse("booth-conference", args=[conference.slug])
+    job = _job(conference)
+    page = owner.get(url).content.decode()
+    assert REFRESH in page
+    assert "Sending to Drip. This page updates itself every few seconds." in page
+    job.status = J.Status.SENT
+    job.save()
+    page = owner.get(url).content.decode()
+    assert REFRESH not in page
+    assert "Sending to Drip" not in page
+
+
+def test_booth_page_does_not_refresh_for_failed_jobs_alone(
+    owner: Client, conference: Conference
+) -> None:
+    """Failed jobs wait for Retry; refreshing would only reset the page."""
+    _job(conference, status=J.Status.FAILED, attempts=8)
+    page = owner.get(reverse("booth-conference", args=[conference.slug])).content
+    assert REFRESH not in page.decode()
+
+
 def test_booth_hides_outbox_when_drip_unconfigured(
     owner: Client, conference: Conference, settings: Any
 ) -> None:

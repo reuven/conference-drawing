@@ -1,26 +1,26 @@
 {% extends "raffle/base.html" %}
-{% load static %}
-{% block title %}{{ conference.name }} flyer{% endblock %}
+{% load static i18n %}
+{% block title %}{% blocktranslate with name=conference.name %}{{ name }} flyer{% endblocktranslate %}{% endblock %}
 {% block scripts %}<link rel="stylesheet" href="{% static 'raffle/print.css' %}">{% endblock %}
 {% block body_attrs %} class="flyer"{% endblock %}
 {% block content %}
 <h1>{{ conference.name }}</h1>
-<p class="lead">Scan to enter to win a prize.</p>
+<p class="lead">{% translate "Scan to enter to win a prize." %}</p>
 <div class="qr">{{ qr_svg|safe }}</div>
 <p class="short-url">{{ short_url }}</p>
 {% if prizes %}
-<h2>Prizes in the drawings</h2>
+<h2>{% translate "Prizes in the drawings" %}</h2>
 <ul class="prizes">
   {% for prize in prizes %}
   <li>
-    {% if prize.image %}<img src="{{ prize.image.url }}" alt="Picture of {{ prize.title }}">{% endif %}
+    {% if prize.image %}<img src="{{ prize.image.url }}" alt="{% blocktranslate with title=prize.title %}Picture of {{ title }}{% endblocktranslate %}">{% endif %}
     <span>{{ prize.title }}</span>
   </li>
   {% endfor %}
 </ul>
 {% endif %}
 {% if days %}
-<h2>Drawings{% if conference.booth_location %} at {{ conference.booth_location }}{% endif %}</h2>
+<h2>{% if conference.booth_location %}{% blocktranslate with booth=conference.booth_location %}Drawings at {{ booth }}{% endblocktranslate %}{% else %}{% translate "Drawings" %}{% endif %}</h2>
 <ul class="days">
   {% for day, times in days %}<li><strong>{{ day }}</strong>: {{ times|join:", " }}</li>{% endfor %}
 </ul>

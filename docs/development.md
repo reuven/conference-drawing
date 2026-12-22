@@ -117,6 +117,41 @@ uv run pytest --cov=conference_drawing -m "not e2e"
   with `--max-children 2`, and close real survivors with tests. Delete
   `mutants/` first.
 
+## Translations
+
+Attendee pages, the flyer and the booth display come in English and Hebrew;
+the admin and the booth stay in English. `raffle/language.py` picks the
+language for each request (the `?lang=` switch, else the conference's
+language, else English). There is no `LocaleMiddleware`, on purpose: the
+browser's `Accept-Language` never decides.
+
+The Hebrew text lives in
+`src/conference_drawing/locale/he/LC_MESSAGES/django.po`, and the compiled
+`django.mo` beside it is committed, so the server needs no gettext. After
+you add or change a `{% translate %}` string or a `gettext` call:
+
+1. Install GNU gettext once: `brew install gettext`.
+2. Collect the strings into the `.po` file:
+
+   ```sh
+   cd src/conference_drawing
+   DJANGO_DEBUG=1 DJANGO_SETTINGS_MODULE=conference_drawing.settings \
+     uv run django-admin makemessages -l he --no-location --no-wrap \
+     --ignore 'migrations/*'
+   ```
+
+3. Translate every new or `fuzzy` entry in `django.po`. Keep each
+   `%(name)s` placeholder exactly as it is.
+4. Compile, still in `src/conference_drawing`:
+   `uv run django-admin compilemessages`. Commit the `.po` and `.mo`
+   together.
+
+Two tests guard this. `tests/test_translations.py` fails if the `.mo` no
+longer matches the `.po`, if an entry is untranslated, or if a translation
+drops a placeholder. `tests/test_hebrew_pages.py` fails if a Latin word is
+left on a Hebrew page. Text the owner types (conference names, prize titles,
+checkbox texts) is never translated.
+
 ## Cutting a release
 
 1. Work on a branch named `release-vX.Y.Z` (never just `vX.Y.Z`: that would
@@ -137,6 +172,8 @@ A tag never moves. If a tag's CI fails, fix it in a new patch version.
 - `src/conference_drawing/raffle/` is the app: models, views, templates, the
   drawing logic (`draw.py`, `eligibility.py`), and the Drip client in
   `drip/`.
+- `src/conference_drawing/locale/` holds the Hebrew translations (see
+  [Translations](#translations)).
 - `src/conference_drawing/templates/admin/` holds the one override of
   Django's admin templates (it loads the form script and adds the Booth link).
 - `deploy/` holds the operator scripts; their tests in `tests/deploy/` run

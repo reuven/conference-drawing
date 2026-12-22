@@ -5,10 +5,12 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import translation
 from django.views.decorators.http import require_GET
 
 from ..access import conference_or_404
-from ..schedule import MUST_BE_PRESENT, days, prizes_in, upcoming_drawings
+from ..models import Conference
+from ..schedule import days, must_be_present, prizes_in, upcoming_drawings
 
 
 @login_required
@@ -22,6 +24,14 @@ def flyer(request: HttpRequest, slug: str) -> HttpResponse:
     style attributes, so the page's CSP needs no exception, and it needs no JS.
     """
     conference = conference_or_404(request.user, slug)
+    with translation.override(conference.language):
+        return _render_flyer(request, conference, slug)
+
+
+def _render_flyer(
+    request: HttpRequest, conference: Conference, slug: str
+) -> HttpResponse:
+    """The flyer itself; attendees read it, so it is in the conference's language."""
     entry_url = request.build_absolute_uri(reverse("entry", args=[slug]))
     qr = segno.make(entry_url, error="m").svg_inline(scale=10)
     return render(
@@ -33,6 +43,6 @@ def flyer(request: HttpRequest, slug: str) -> HttpResponse:
             "short_url": entry_url.split("://", 1)[-1],
             "prizes": prizes_in(upcoming_drawings(conference)),
             "days": days(conference),
-            "must_be_present": MUST_BE_PRESENT,
+            "must_be_present": must_be_present(),
         },
     )

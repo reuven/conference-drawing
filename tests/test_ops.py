@@ -111,7 +111,7 @@ def test_footer_shows_the_running_version_and_commit(
     f.write_text(json.dumps({"commit": "abcdef1234567"}))
     monkeypatch.setenv("CD_VERSION_FILE", str(f))
     footer = _footer(client.get("/privacy/").content.decode())
-    assert 'href="/privacy/"' in footer
+    assert 'href="/privacy/?lang=en"' in footer
     assert f"v{__version__} (abcdef1)" in footer
 
 

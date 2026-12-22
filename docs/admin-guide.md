@@ -23,12 +23,18 @@ In the admin, open **Install settings**:
   Say who you are and what happens to the data; the
   [privacy notes](#privacy-and-personal-data) below list what the app does.
   The page always starts with "We keep your entry until the organizer
-  deletes it."
+  deletes it," then says how long backups and the web server's record of
+  visits last. Your note follows. If you leave it blank, the page shows just
+  that built-in text.
+- **Privacy note in Hebrew**: the same note, for the Hebrew privacy page.
+  Leave it blank and the Hebrew page shows the note above instead.
 - **Followup ack text**: the required checkbox on the entry form (by default
-  "Entering means one follow-up email after the conference.").
+  "Entering means one follow-up email after the conference."). A conference
+  can use its own text instead ([see below](#language-wording-and-drip)).
 - **Newsletter checkbox text**: the optional newsletter opt-in checkbox on
-  the form, in your own words. It starts blank, and while it is blank (or only
-  spaces) the form shows no newsletter checkbox at all.
+  the form, in your own words. It starts blank, and while it is blank (or
+  only spaces) the form shows no newsletter checkbox at all. A conference can
+  use its own text, or none.
 - **After a conference**: what people see once a conference is over (see
   [After a conference](#after-a-conference)).
 
@@ -65,6 +71,34 @@ Add a conference:
   line. Excluded people can enter (handy for testing the form) but never win
   and are never sent to Drip.
 
+#### Language, wording and Drip
+
+Each conference has a **Language, wording and Drip** section:
+
+- **Language**: English (the default) or Hebrew. The conference's entry form
+  and the pages around it start in this language
+  ([see Languages](#languages)).
+- **Follow-up checkbox text**: the required checkbox on this conference's
+  form. Leave it blank to use the text in Install settings. For a Hebrew
+  conference, write it here in Hebrew: the app never translates what you
+  type.
+- **Newsletter checkbox**: *Use the install settings' text*, *No newsletter
+  checkbox*, or *This conference's own text*. With the last one, type the
+  wording in **Newsletter checkbox text** just below; with the other two,
+  leave that field empty.
+- **Use Drip** (ticked by default). Untick it to send nothing to Drip for
+  this conference, even when Drip is set up for the install. Digital codes
+  then show on the booth page (they are always in the CSV), so you hand them
+  out yourself, and wrap-up sends no one. If you untick it after jobs were
+  queued, those jobs are not sent: the worker marks them failed (as
+  "DripOff"). Ticking it again doesn't send them by itself; tap **Retry
+  failed** on the booth page if you do want them sent.
+
+The entry form records the exact checkbox wording each person saw, so
+changing these texts later doesn't change what earlier entrants agreed to.
+
+#### Entry questions and helpers
+
 A new conference starts with no entry questions; add any you want on the
 conference page. Pick its **Helpers** there too ([see below](#helpers)).
 Once the conference is saved, its **Pages** row links to
@@ -93,17 +127,17 @@ it one or more **prize lines**, each a prize, a quantity, and a kind:
 On the conference's admin page, open **Printable flyer (QR code)**, then
 print it or save it as a PDF from the browser. It shows the QR code, a short
 address for typing by hand, the prizes, the drawing times, and "You must be
-present to win a physical prize."
+present to win a physical prize," in the conference's language.
 
 ### 5. The booth display (optional)
 
 The conference's booth page has a **Booth display link**: open it on a
 monitor at the booth. Between drawings it shows the next drawing's time and
 how many people have entered; during and after a drawing it shows the
-winners' names. Anyone with the link can see those names, so treat it like a
-password. If it leaks, select the conference in the admin and run **Rotate
-display token**: the old link stops working, and the booth page shows the new
-one.
+winners' names, in the conference's language. Anyone with the link can see
+those names, so treat it like a password. If it leaks, select the conference
+in the admin and run **Rotate display token**: the old link stops working,
+and the booth page shows the new one.
 
 ## At the booth
 
@@ -127,6 +161,9 @@ Who can be picked:
 - Nobody wins twice at one conference (a claimed physical prize or a digital one).
 - Someone marked **Not here** can still win a later drawing.
 - People on the exclusion list never win.
+
+If nobody is left for a copy, the booth says so: everyone who entered before
+Start has won, was marked **Not here**, or is on the exclusion list.
 
 ### Helpers
 
@@ -191,7 +228,9 @@ accounts to the **Helpers** list of every conference they should work on
    counts, closes entries, and, if Drip is set up, queues every entrant for
    Drip ([what is sent](drip-setup.md)). A background worker sends the
    queue; the booth page shows how many jobs are pending or failed, with a
-   **Retry failed** button.
+   **Retry failed** button. While jobs are pending, the page says so and
+   reloads itself every 5 seconds until they are sent. (With **Use Drip**
+   unticked, wrap-up queues nothing.)
 2. **Export.** Tap **Download CSV**. It holds names, emails, answers, entry
    times, what each person won, and the consent timestamps. It is personal
    data: keep it somewhere private.
@@ -201,6 +240,27 @@ accounts to the **Helpers** list of every conference they should work on
    you keep stay in the install, under their own conference.
 4. **Next conference.** Add it in the same admin. Its entrants, drawings, and
    Drip tags are its own; prizes are reused.
+
+## Languages
+
+Attendee pages come in English and Hebrew. A conference's **Language** sets
+the language its entry form, thanks page, "opens on" and closed pages, and
+the "Too many entries" and "Too many tries" pages start in. Each of these pages has a link to the other
+language ("English" or "עברית"), so an attendee can switch. The choice
+carries through to the thanks page and the privacy page. The browser's own
+language setting is never used. Hebrew pages read right to left.
+
+The flyer and the booth display are in the conference's language, with no
+switch. The admin and the booth pages on your phone are always in English.
+
+What you type is shown exactly as you typed it, in both languages: the
+conference name, prize titles, the checkbox texts, the booth location, entry
+questions, and the after-a-conference text. For a Hebrew conference, type
+them in Hebrew.
+
+The site's home page and the privacy page have no conference, so they start
+in English; the switch works there too. The privacy page shows your Hebrew
+privacy note in Hebrew, if you wrote one.
 
 ## After a conference
 
@@ -253,7 +313,9 @@ new person.
   display. The flyer and entry pages never show them. Every page tells search
   engines not to index it, and the server's logs never hold names or emails
   (see [Logs](server-setup.md#logs)).
-- **What goes to Drip, and when.** Nothing goes to Drip while people enter.
+- **What goes to Drip, and when.** Nothing goes to Drip for a conference
+  with **Use Drip** unticked. Otherwise, nothing goes to Drip while people
+  enter.
   When a digital prize is drawn, the winner's email gets a `Won raffle prize`
   event with the prize title, code, prize URL, and conference name. At wrap-up
   every entrant, except those on your exclusion list, becomes a Drip

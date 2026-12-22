@@ -184,8 +184,9 @@ def start_drawing(
 ) -> list[Pick]:
     """Open a scheduled drawing and pick a winner for every copy, line by line.
 
-    The cutoff is the earlier of the scheduled time and now, so starting late
-    never admits entries made after the announced time. `on_digital_pick` runs
+    The cutoff is the moment of starting: whoever entered before the owner
+    tapped Start is in, so a drawing started late still includes the crowd
+    that gathered for it. `on_digital_pick` runs
     inside this transaction, so whatever it writes commits or rolls back with
     the pick.
 
@@ -222,7 +223,7 @@ def start_drawing(
         unused_codes[line.pk] = codes
     drawing.status = Drawing.Status.OPEN
     drawing.started_at = now
-    drawing.cutoff_at = min(drawing.scheduled_at, now)
+    drawing.cutoff_at = now
     drawing.save(update_fields=["status", "started_at", "cutoff_at"])
     _audit(drawing, AuditEvent.Kind.STARTED, now)
     picks: list[Pick] = []

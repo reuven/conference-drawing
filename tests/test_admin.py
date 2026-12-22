@@ -13,7 +13,7 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client
+from django.test import Client, RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -73,12 +73,46 @@ def _conference_post(**over: Any) -> dict[str, Any]:
         "ends_on": "2027-05-12",
         "exclusion_emails": "",
         "entries_per_network_per_hour": "60",
+        "language": "en",
+        "newsletter": "site",
+        "newsletter_checkbox_text": "",
+        "followup_ack_text": "",
+        "use_drip": "on",
         "after_mode": "inherit",
         "after_markdown": "",
         "after_redirect_url": "",
         **_formset("question_set", []),
     }
     return {**data, **over}
+
+
+def test_admin_sets_up_a_hebrew_conference_without_newsletter_or_drip(
+    admin_client: Client,
+) -> None:
+    """hrus-2026's setup: Hebrew, its own follow-up text, no newsletter, no Drip."""
+    post = _conference_post(
+        language="he",
+        followup_ack_text="מייל אחד אחרי הכנס.",
+        newsletter="none",
+    )
+    del post["use_drip"]  # an unticked checkbox sends nothing
+    resp = admin_client.post(reverse("admin:raffle_conference_add"), post)
+    assert resp.status_code == 302
+    conf = Conference.objects.get(slug="pycon")
+    assert (conf.language, conf.newsletter, conf.use_drip) == ("he", "none", False)
+    assert conf.followup_ack_text == "מייל אחד אחרי הכנס."
+
+
+def test_conference_admin_groups_the_attendee_wording(admin_client: Client) -> None:
+    request = RequestFactory().get("/")
+    fieldsets = dict(ConferenceAdmin(Conference, admin.site).get_fieldsets(request))
+    assert fieldsets["Language, wording and Drip"]["fields"] == (
+        "language",
+        "followup_ack_text",
+        "newsletter",
+        "newsletter_checkbox_text",
+        "use_drip",
+    )
 
 
 def test_new_conference_gets_no_questions(admin_client: Client) -> None:

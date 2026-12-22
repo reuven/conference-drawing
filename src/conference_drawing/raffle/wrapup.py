@@ -20,7 +20,7 @@ from django.db import transaction
 from pydantic import ValidationError
 
 from .draw import DrawingError
-from .drip.config import drip_settings
+from .drip.config import drip_for
 from .drip.outbox import enqueue
 from .drip.payloads import EventPayload, SubscriberPayload
 from .eligibility import winning_picks
@@ -103,7 +103,7 @@ def wrap_up(conference: Conference, *, now: datetime.datetime) -> WrapUpResult:
         locked.save(update_fields=["wrapped_up_at"])
         summary = counts(locked)
         jobs = skipped = 0
-        if drip_settings() is not None:
+        if drip_for(locked) is not None:
             jobs, skipped = _enqueue_entrants(locked, now)
     conference.wrapped_up_at = now
     logger.info(

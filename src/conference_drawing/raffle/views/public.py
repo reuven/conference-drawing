@@ -14,7 +14,7 @@ from django.http import (
 )
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.views.decorators.http import require_GET, require_http_methods
 from django_ratelimit.decorators import ratelimit
 from django_ratelimit.exceptions import Ratelimited
@@ -23,6 +23,7 @@ from ...keyed_hash import keyed_digest
 from ..after import resolve_after
 from ..entry_cap import network_entries_allowed, record_network_entry
 from ..forms import EntriesClosed, EntryForm
+from ..language import attendee_page, keep_language, page_language
 from ..models import Conference, InstallSettings
 from ..schedule import schedule_context
 
@@ -95,8 +96,16 @@ def _peer_is_proxy(remote: str) -> bool:
 
 
 def rate_limited(request: HttpRequest, exception: Ratelimited) -> HttpResponse:
-    """Answer an over-limit POST with a friendly 429 (set as RATELIMIT_VIEW)."""
-    return render(request, "raffle/rate_limited.html", status=429)
+    """Answer an over-limit POST with a friendly 429 (set as RATELIMIT_VIEW).
+
+    The middleware calls this outside the entry view, so it works out the page
+    language itself, from the switch or the conference in the URL.
+    """
+    match = getattr(request, "resolver_match", None)
+    slug = match.kwargs.get("slug") if match is not None else None
+    conference = Conference.objects.filter(slug=slug).first() if slug else None
+    with translation.override(page_language(request, conference)):
+        return render(request, "raffle/rate_limited.html", status=429)
 
 
 # django-ratelimit is untyped; give the decorator a real signature so mypy
@@ -107,6 +116,7 @@ _limit_posts: Callable[
 _limit_posts = ratelimit(key=network_key, rate="300/m", method="POST", block=True)
 
 
+@attendee_page
 @require_http_methods(["GET", "HEAD", "POST"])
 @_limit_posts
 def entry(request: HttpRequest, slug: str) -> HttpResponseBase:
@@ -153,7 +163,9 @@ def entry(request: HttpRequest, slug: str) -> HttpResponseBase:
 
     if request.method == "POST":
         form = EntryForm(conference, request.POST)
-        thanks_redirect = HttpResponseRedirect(reverse("thanks", args=[slug]))
+        thanks_redirect = HttpResponseRedirect(
+            keep_language(request, reverse("thanks", args=[slug]))
+        )
         thanks_redirect.status_code = 303
         if form.honeypot_filled():
             return thanks_redirect
@@ -186,6 +198,7 @@ def entry(request: HttpRequest, slug: str) -> HttpResponseBase:
     )
 
 
+@attendee_page
 @require_GET
 def thanks(request: HttpRequest, slug: str) -> HttpResponse:
     """Confirm the entry (identical for new and repeat entries)."""
@@ -193,6 +206,7 @@ def thanks(request: HttpRequest, slug: str) -> HttpResponse:
     return render(request, "raffle/thanks.html", schedule_context(conference))
 
 
+@attendee_page
 @require_http_methods(["GET", "HEAD"])
 def home(request: HttpRequest) -> HttpResponseBase:
     """Show the site-wide after-conference page at `/`, or redirect.
@@ -208,7 +222,10 @@ def home(request: HttpRequest) -> HttpResponseBase:
     return render(request, "raffle/home.html", {"after": after, "install": install})
 
 
+@attendee_page
 @require_GET
 def privacy(request: HttpRequest) -> HttpResponse:
-    """Show the install's privacy note as escaped text."""
-    return render(request, "raffle/privacy.html", {"install": InstallSettings.get()})
+    """Show the built-in retention facts, then the owner's note as escaped text."""
+    install = InstallSettings.get()
+    note = install.privacy_note_for(translation.get_language() or "en")
+    return render(request, "raffle/privacy.html", {"install": install, "note": note})

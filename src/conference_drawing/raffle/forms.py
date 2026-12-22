@@ -7,6 +7,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.utils.translation import gettext, gettext_lazy
 
 from .models import Conference, Entrant, InstallSettings, Question
 from .text import (
@@ -35,7 +36,7 @@ def clean_free_text(value: str) -> str:
     text = value.replace("\r\n", "\n").replace("\r", "\n").strip()
     if has_forbidden_chars(text, allow_newline=True):
         raise ValidationError(
-            "Remove tabs and invisible or control characters.",
+            gettext("Remove tabs and invisible or control characters."),
             code="invalid_characters",
         )
     return text
@@ -49,10 +50,11 @@ class EntryForm(forms.Form):
     so the page can never be used to learn who has entered.
     """
 
-    name = forms.CharField(max_length=200)
+    name = forms.CharField(label=gettext_lazy("Name"), max_length=200)
     email = forms.EmailField(
+        label=gettext_lazy("Email"),
         max_length=254,
-        error_messages={"invalid": "Please enter a valid email address."},
+        error_messages={"invalid": gettext_lazy("Please enter a valid email address.")},
     )
     followup_ack = forms.BooleanField(required=True)
     newsletter_optin = forms.BooleanField(required=False, initial=False)
@@ -64,16 +66,16 @@ class EntryForm(forms.Form):
     def __init__(self, conference: Conference, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.conference = conference
-        self.install = InstallSettings.get()
-        self.fields["followup_ack"].label = self.install.followup_ack_text
-        if self.install.newsletter_checkbox_text.strip():
-            self.fields[
-                "newsletter_optin"
-            ].label = self.install.newsletter_checkbox_text
+        install = InstallSettings.get()
+        self.followup_text = conference.followup_text(install)
+        self.newsletter_text = conference.newsletter_text(install)
+        self.fields["followup_ack"].label = self.followup_text
+        if self.newsletter_text:
+            self.fields["newsletter_optin"].label = self.newsletter_text
         else:
             # No newsletter wording means no checkbox: nothing to consent to.
             del self.fields["newsletter_optin"]
-        self.fields["leave_blank"].label = "Leave this field empty"
+        self.fields["leave_blank"].label = gettext("Leave this field empty")
         self.fields["leave_blank"].widget.attrs.update(
             {"autocomplete": "off", "tabindex": "-1"}
         )
@@ -115,7 +117,9 @@ class EntryForm(forms.Form):
             email_key(email)
         except ValueError:
             # No mailbox to key (e.g. nothing before the +tag): refuse it.
-            raise ValidationError("Please enter a valid email address.") from None
+            raise ValidationError(
+                gettext("Please enter a valid email address.")
+            ) from None
         return email
 
     def clean(self) -> dict[str, Any]:
@@ -182,11 +186,9 @@ class EntryForm(forms.Form):
             name=self.cleaned_data["name"],
             email=email,
             answers=answers,
-            followup_ack_text=self.install.followup_ack_text,
+            followup_ack_text=self.followup_text,
             followup_ack_at=now,
-            newsletter_optin_text=self.install.newsletter_checkbox_text
-            if opted_in
-            else "",
+            newsletter_optin_text=self.newsletter_text if opted_in else "",
             newsletter_optin_at=now if opted_in else None,
             created_at=now,
         )

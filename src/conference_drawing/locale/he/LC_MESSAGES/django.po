@@ -1,0 +1,183 @@
+# Hebrew for conference-drawing's attendee pages.
+# After editing, compile with: uv run django-admin compilemessages (see docs/development.md).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: conference-drawing\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 21:27+0000\n"
+"PO-Revision-Date: 2026-12-22 23:45+0200\n"
+"Last-Translator: conference-drawing\n"
+"Language-Team: Hebrew\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 && n % 1 == 0) ? 0 : (n == 2 && n % "
+"1 == 0) ? 1: 2;\n"
+msgid "Username or email"
+msgstr "שם משתמש או כתובת אימייל"
+
+msgid "Remove tabs and invisible or control characters."
+msgstr "יש להסיר טאבים, תווים בלתי נראים ותווי בקרה."
+
+msgid "Name"
+msgstr "שם"
+
+msgid "Email"
+msgstr "אימייל"
+
+msgid "Please enter a valid email address."
+msgstr "נא להזין כתובת אימייל תקינה."
+
+msgid "Leave this field empty"
+msgstr "נא להשאיר את השדה הזה ריק"
+
+msgid "You must be present to win a physical prize."
+msgstr "כדי לזכות בפרס פיזי צריך להיות נוכחים בהגרלה."
+
+#, python-format
+msgid "%(rest)s and %(last)s"
+msgstr "%(rest)s ו־%(last)s"
+
+msgctxt "date format"
+msgid "D g:i A"
+msgstr "יום D H:i"
+
+msgctxt "date format"
+msgid "g:i A"
+msgstr "H:i"
+
+msgctxt "date format"
+msgid "l, F j"
+msgstr "יום l, j בF"
+
+msgid "Prizes in the drawings"
+msgstr "הפרסים בהגרלות"
+
+#, python-format
+msgid "Drawings at %(times)s at %(booth)s."
+msgstr "הגרלות: %(times)s, ב%(booth)s."
+
+#, python-format
+msgid "Drawings at %(times)s."
+msgstr "הגרלות: %(times)s."
+
+msgid "Prize drawing"
+msgstr "הגרלת פרסים"
+
+msgid "Privacy"
+msgstr "פרטיות"
+
+#, python-format
+msgid "%(name)s flyer"
+msgstr "עלון – %(name)s"
+
+msgid "Scan to enter to win a prize."
+msgstr "סרקו כדי להשתתף בהגרלה על פרס."
+
+#, python-format
+msgid "Picture of %(title)s"
+msgstr "תמונה של %(title)s"
+
+#, python-format
+msgid "Drawings at %(booth)s"
+msgstr "הגרלות ב%(booth)s"
+
+msgid "Drawings"
+msgstr "הגרלות"
+
+msgid "Entries closed"
+msgstr "ההרשמה נסגרה"
+
+msgid "Entries for this conference are closed."
+msgstr "ההרשמה להגרלה בכנס הזה נסגרה."
+
+msgid "Drawing now"
+msgstr "מגרילים עכשיו"
+
+msgid "Winners"
+msgstr "הזוכים"
+
+msgid "No winner yet"
+msgstr "עדיין אין זוכה"
+
+msgid "Next drawing"
+msgstr "ההגרלה הבאה"
+
+msgid "No drawings scheduled"
+msgstr "אין הגרלות מתוכננות"
+
+msgid "Entries so far"
+msgstr "נרשמו עד עכשיו"
+
+#, python-format
+msgid "%(name)s prize drawing"
+msgstr "הגרלת פרסים – %(name)s"
+
+msgid "Enter to win a prize."
+msgstr "הירשמו להגרלה ותוכלו לזכות בפרס."
+
+msgid "Enter the drawing"
+msgstr "הרשמה להגרלה"
+
+msgid "How we use your details"
+msgstr "איך אנחנו משתמשים בפרטים שלכם"
+
+msgid "Conference raffle"
+msgstr "הגרלה בכנס"
+
+msgid "This site runs prize drawings at conferences."
+msgstr "באתר הזה מתקיימות הגרלות פרסים בכנסים."
+
+msgid "To enter, scan the QR code at the booth."
+msgstr "כדי להשתתף, סרקו את קוד ה־QR בדוכן."
+
+msgid "Too many entries"
+msgstr "יותר מדי הרשמות"
+
+#, python-format
+msgid "Too many people have entered from your network in the last hour. Please ask at the booth (%(booth)s) and we'll sort it out."
+msgstr "יותר מדי אנשים נרשמו מהרשת שלכם בשעה האחרונה. פנו אלינו בדוכן (%(booth)s) ונסדר את זה."
+
+msgid "Too many people have entered from your network in the last hour. Please ask at the booth and we'll sort it out."
+msgstr "יותר מדי אנשים נרשמו מהרשת שלכם בשעה האחרונה. פנו אלינו בדוכן ונסדר את זה."
+
+msgid "F j, Y"
+msgstr "j בF Y"
+
+#, python-format
+msgid "Entries open on %(date)s. Come back then to enter the drawing."
+msgstr "ההרשמה תיפתח ב־%(date)s. חזרו אז כדי להשתתף בהגרלה."
+
+#, python-format
+msgid "Run by %(owner)s."
+msgstr "האתר מופעל על ידי %(owner)s."
+
+msgid "We keep your entry until the organizer deletes it. After that, backup copies are gone within two days, and the web server's record of visits within 14 days."
+msgstr "ההרשמה שלכם נשמרת עד שמארגני ההגרלה מוחקים אותה. אחרי זה עותקי הגיבוי נמחקים תוך יומיים, ותיעוד הביקורים בשרת תוך 14 יום."
+
+msgid "Please wait"
+msgstr "רגע, בבקשה"
+
+msgid "Too many tries"
+msgstr "יותר מדי ניסיונות"
+
+msgid "You're sending these too quickly. Please wait a minute and try again."
+msgstr "שלחתם יותר מדי פעמים ברצף. חכו דקה ונסו שוב."
+
+msgid "Thanks"
+msgstr "תודה"
+
+msgid "Thanks — you're in the drawing."
+msgstr "תודה – נרשמתם להגרלה."
+
+msgid "This field cannot be blank."
+msgstr "יש למלא את השדה הזה."
+
+#, python-format
+msgid "Ensure this value has at most %(max)d characters."
+msgstr "אפשר להזין עד %(max)d תווים."
+
+msgid "Remove line breaks and invisible or control characters."
+msgstr "יש להסיר מעברי שורה, תווים בלתי נראים ותווי בקרה."

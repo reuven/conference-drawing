@@ -1,10 +1,13 @@
 """Drip credentials, read from Django settings (which load the project `.env`)."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
 from django.core.checks import CheckMessage, Error, register
 from pydantic import BaseModel, SecretStr, field_validator
+
+if TYPE_CHECKING:
+    from ..models import Conference
 
 
 class DripSettings(BaseModel):
@@ -34,6 +37,19 @@ def drip_settings() -> DripSettings | None:
     if not account_id or not api_key:
         return None
     return DripSettings(account_id=account_id, api_key=SecretStr(api_key))
+
+
+def drip_for(conference: Conference) -> DripSettings | None:
+    """Return Drip credentials if this conference uses Drip, else None.
+
+    Drip is off for a conference when the install has no credentials, or when
+    the owner unticked the conference's "Use Drip". Every Drip decision about
+    a conference (queueing, the booth's counts, showing codes) goes through
+    here, so the two switches can never disagree.
+    """
+    if not conference.use_drip:
+        return None
+    return drip_settings()
 
 
 @register("conference_drawing")

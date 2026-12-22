@@ -69,6 +69,7 @@ class InstallSettingsAdmin(admin.ModelAdmin[InstallSettings], _AfterLogoMedia):
                 "fields": (
                     "owner_name",
                     "privacy_note",
+                    "privacy_note_he",
                     "followup_ack_text",
                     "newsletter_checkbox_text",
                 )
@@ -145,6 +146,22 @@ class ConferenceAdmin(admin.ModelAdmin[Conference], _AfterLogoMedia):
                     "wrapped_up_at",
                     "deleted_entrant_count",
                 )
+            },
+        ),
+        (
+            "Language, wording and Drip",
+            {
+                "description": (
+                    "What attendees read and tick on this conference's form, "
+                    "and whether anything goes to Drip."
+                ),
+                "fields": (
+                    "language",
+                    "followup_ack_text",
+                    "newsletter",
+                    "newsletter_checkbox_text",
+                    "use_drip",
+                ),
             },
         ),
         (

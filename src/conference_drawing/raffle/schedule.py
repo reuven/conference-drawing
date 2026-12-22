@@ -7,23 +7,40 @@ prize rule says, so the web pages and the printed flyer cannot drift apart.
 import datetime
 
 from django.db.models import QuerySet
+from django.utils import dateformat
+from django.utils.translation import gettext, pgettext
 
 from .models import Conference, Drawing, Prize, PrizeLine
 from .timezones import to_local
 
-MUST_BE_PRESENT = "You must be present to win a physical prize."
+
+def must_be_present() -> str:
+    """The physical-prize rule, in the active language."""
+    return gettext("You must be present to win a physical prize.")
 
 
 def list_join(parts: list[str]) -> str:
     """Join with commas and a final "and": "a", "a and b", "a, b and c"."""
     if len(parts) <= 1:
         return "".join(parts)
-    return ", ".join(parts[:-1]) + " and " + parts[-1]
+    return gettext("%(rest)s and %(last)s") % {
+        "rest": ", ".join(parts[:-1]),
+        "last": parts[-1],
+    }
 
 
 def format_time(local: datetime.datetime) -> str:
-    """Short weekday and 12-hour time without a leading zero: "Tue 2:00 PM"."""
-    return local.strftime("%a %I:%M %p").replace(" 0", " ")
+    """Weekday and time in the active language: "Tue 2:00 PM", "יום שלישי 14:00".
+
+    The formats are translatable strings (Django date-format letters), so each
+    language words a time its own way; Django supplies the day and month names.
+    """
+    return dateformat.format(local, pgettext("date format", "D g:i A"))
+
+
+def format_clock(local: datetime.datetime) -> str:
+    """The time of day alone, in the active language: "2:00 PM", "14:00"."""
+    return dateformat.format(local, pgettext("date format", "g:i A"))
 
 
 def upcoming_drawings(conference: Conference) -> QuerySet[Drawing]:
@@ -57,7 +74,7 @@ def schedule_context(conference: Conference) -> dict[str, object]:
         "conference": conference,
         "drawing_times": list_join(times),
         "prizes": prizes_in(drawings),
-        "must_be_present": MUST_BE_PRESENT,
+        "must_be_present": must_be_present(),
     }
 
 
@@ -66,6 +83,6 @@ def days(conference: Conference) -> list[tuple[str, list[str]]]:
     grouped: dict[str, list[str]] = {}
     for when in upcoming_drawings(conference).values_list("scheduled_at", flat=True):
         local = to_local(when, conference.time_zone)
-        label = local.strftime("%A, %B ") + str(local.day)
-        grouped.setdefault(label, []).append(format_time(local).split(" ", 1)[1])
+        label = dateformat.format(local, pgettext("date format", "l, F j"))
+        grouped.setdefault(label, []).append(format_clock(local))
     return list(grouped.items())

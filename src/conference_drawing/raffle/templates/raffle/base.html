@@ -1,21 +1,25 @@
-{% load static %}<!doctype html>
+{% load static i18n %}<!doctype html>
 {# Vendored htmx 2.0.11 (npm htmx.org@2.0.11, dist/htmx.min.js), sha256 d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717; tests pin it. #}
-<html lang="en">
+{% get_current_language as LANG %}{% get_current_language_bidi as BIDI %}
+<html lang="{{ LANG }}" dir="{% if BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>{% block title %}Prize drawing{% endblock %}</title>
+  <title>{% block title %}{% translate "Prize drawing" %}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'raffle/site.css' %}">
+  <link rel="icon" href="{% static 'raffle/favicon.svg' %}" type="image/svg+xml">
   {% block scripts %}{% endblock %}
+  {% block head_extra %}{% endblock %}
 </head>
 <body{% block body_attrs %}{% endblock %}>
   <main>
+    {% if language_switch %}<nav class="language-switch">{% for code, name in language_switch %}<a href="?lang={{ code }}" lang="{{ code }}">{{ name }}</a>{% endfor %}</nav>{% endif %}
     {% block content %}{% endblock %}
   </main>
   <footer>
     {% block footer_extra %}{% endblock %}
-    <a href="{% url 'privacy' %}">Privacy</a>
+    <a href="{% url 'privacy' %}?lang={{ LANG }}">{% translate "Privacy" %}</a>
     · <span class="version">v{{ cd_version.version }}{% if cd_version.commit_short %} ({{ cd_version.commit_short }}){% endif %}</span>
   </footer>
 </body>

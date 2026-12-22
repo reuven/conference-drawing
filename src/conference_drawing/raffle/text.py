@@ -3,6 +3,7 @@
 import unicodedata
 
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext
 from email_validator import EmailNotValidError, validate_email
 
 # Control, format (zero-width and bidi overrides), and line/paragraph separators.
@@ -87,7 +88,7 @@ def validate_deliverable_email(value: str) -> str:
     try:
         validate_email(value, check_deliverability=False)
     except EmailNotValidError:
-        raise ValidationError("Please enter a valid email address.") from None
+        raise ValidationError(gettext("Please enter a valid email address.")) from None
     return value
 
 
@@ -101,15 +102,17 @@ def validate_single_line_label(value: str, max_len: int = 200) -> str:
     """
     stripped = value.strip()
     if not stripped:
-        raise ValidationError("This field cannot be blank.", code="blank")
+        raise ValidationError(gettext("This field cannot be blank."), code="blank")
     if len(stripped) > max_len:
         raise ValidationError(
-            f"Ensure this value has at most {max_len} characters.", code="max_length"
+            gettext("Ensure this value has at most %(max)d characters.")
+            % {"max": max_len},
+            code="max_length",
         )
     # Check the raw value: stripping first would hide a leading/trailing newline.
     if has_forbidden_chars(value):
         raise ValidationError(
-            "Remove line breaks and invisible or control characters.",
+            gettext("Remove line breaks and invisible or control characters."),
             code="invalid_characters",
         )
     return stripped

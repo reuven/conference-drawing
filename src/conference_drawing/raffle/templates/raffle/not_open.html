@@ -1,8 +1,9 @@
 {% extends "raffle/base.html" %}
-{% block title %}{{ conference.name }} prize drawing{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=conference.name %}{{ name }} prize drawing{% endblocktranslate %}{% endblock %}
 {% block content %}
 <h1>{{ conference.name }}</h1>
-<p>Entries open on {{ opens_on|date:"F j, Y" }}. Come back then to enter the drawing.</p>
+<p>{% blocktranslate with date=opens_on|date:_("F j, Y") %}Entries open on {{ date }}. Come back then to enter the drawing.{% endblocktranslate %}</p>
 {% include "raffle/_schedule.html" %}
 {% include "raffle/_prizes.html" %}
 {% endblock %}

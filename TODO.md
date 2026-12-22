@@ -149,20 +149,20 @@ Found in the 2026-12-22 evening test. Decisions (Reuven, 2026-12-22): each confe
 picks its language, English is the default, every attendee page has an
 English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsletter.
 
-- [ ] Each conference: language (English default, or Hebrew), its own follow-up
+- [x] Each conference: language (English default, or Hebrew), its own follow-up
       checkbox text, newsletter checkbox (site-wide text / none / its own text),
       and "Use Drip" (on by default; off = nothing sent, codes shown at the booth)
 - [ ] Attendee pages in the conference's language, with a switch: entry, thanks,
       not open, closed, rate limits, privacy; the flyer and booth display follow
       the conference's language; Hebrew pages right to left. Booth and admin stay English
-- [ ] Hebrew translations (Claude drafts; Reuven reviews before the dry run)
-- [ ] Privacy page in plain words, no placeholder when there is no note; the
+- [x] Hebrew translations (Claude drafts; Reuven reviews before the dry run)
+- [x] Privacy page in plain words, no placeholder when there is no note; the
       owner's note gets an optional Hebrew version. Draft notes for Reuven
-- [ ] A drawing's cutoff is the moment Start is tapped (was: the earlier of
+- [x] A drawing's cutoff is the moment Start is tapped (was: the earlier of
       the scheduled time and Start, which left out late-starting drawings' crowd)
-- [ ] Plain wording when nobody is left to draw
-- [ ] Booth page refreshes itself and says so while Drip jobs are pending
-- [ ] A site icon (stops the favicon.ico 404s)
+- [x] Plain wording when nobody is left to draw
+- [x] Booth page refreshes itself and says so while Drip jobs are pending
+- [x] A site icon (stops the favicon.ico 404s)
 - [ ] Version 0.6.0, CI gate (unit + e2e), mutmut on changed modules, tag
 - [ ] Upgrade wp2 before the Wednesday-morning dry run
 - [ ] Reuven: Wednesday dry run, then set up hrus-2026

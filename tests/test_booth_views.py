@@ -32,7 +32,10 @@ from tests import factories
 
 HTMX_SHA256 = "d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717"
 HX = {"HX-Request": "true"}
-EXHAUSTED = "No one left in the pool for this copy."
+EXHAUSTED = (
+    "Nobody left to draw for this copy: everyone who entered before Start"
+    " has won, was marked Not here, or is on the exclusion list."
+)
 S = Pick.Status
 APP = Path(booth.__file__).resolve().parents[1]
 STARTED = datetime.datetime(2027, 5, 11, 20, 0, tzinfo=datetime.UTC)
@@ -660,7 +663,7 @@ def test_helper_conference_page_hides_owner_controls(
     conference: Conference,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(booth, "drip_settings", lambda: object())
+    monkeypatch.setattr(booth, "drip_for", lambda conf: object())
     html = helper.get(reverse("booth-conference", args=["pycon"])).content.decode()
     assert reverse("display", args=[conference.display_token]) in html
     assert reverse("booth-flyer", args=["pycon"]) in html
@@ -676,7 +679,7 @@ def test_owner_conference_page_shows_owner_controls(
     conference: Conference,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(booth, "drip_settings", lambda: object())
+    monkeypatch.setattr(booth, "drip_for", lambda conf: object())
     url = reverse("booth-conference", args=["pycon"])
     html = owner.get(url).content.decode()
     for name in ("export", "wrapup", "retry-failed"):

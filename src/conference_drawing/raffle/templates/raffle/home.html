@@ -1,10 +1,11 @@
 {% extends "raffle/base.html" %}
-{% block title %}{{ install.owner_name|default:"Conference raffle" }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Conference raffle" as fallback %}{{ install.owner_name|default:fallback }}{% endblock %}
 {% block content %}
 {% if after.is_empty %}
-<h1>{{ install.owner_name|default:"Conference raffle" }}</h1>
-<p>This site runs prize drawings at conferences.</p>
-<p>To enter, scan the QR code at the booth.</p>
+{% translate "Conference raffle" as fallback %}<h1>{{ install.owner_name|default:fallback }}</h1>
+<p>{% translate "This site runs prize drawings at conferences." %}</p>
+<p>{% translate "To enter, scan the QR code at the booth." %}</p>
 {% else %}
 {% include "raffle/_after.html" %}
 {% endif %}
