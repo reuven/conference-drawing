@@ -102,11 +102,11 @@ language.
 No problem: the second entry is ignored. Different spellings of the same
 address, such as `ada+1@example.com` and `Ada@example.com`, count as one.
 
-**"The page says 'Too many tries'."**
+**"The page says 'Too many tries'."** (In Hebrew: "יותר מדי ניסיונות".)
 Too many submissions or sign-in attempts came from one address in a minute.
 Wait a minute and try again.
 
-**"The page says 'Too many entries'."**
+**"The page says 'Too many entries'."** (In Hebrew: "יותר מדי הרשמות".)
 Too many people entered from one place (such as the conference Wi-Fi) in the
 last hour. Tell the organizer, who can raise the limit.
 

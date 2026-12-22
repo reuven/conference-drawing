@@ -245,7 +245,7 @@ accounts to the **Helpers** list of every conference they should work on
 
 Attendee pages come in English and Hebrew. A conference's **Language** sets
 the language its entry form, thanks page, "opens on" and closed pages, and
-"Too many entries" page start in. Each of these pages has a link to the other
+the "Too many entries" and "Too many tries" pages start in. Each of these pages has a link to the other
 language ("English" or "עברית"), so an attendee can switch. The choice
 carries through to the thanks page and the privacy page. The browser's own
 language setting is never used. Hebrew pages read right to left.
