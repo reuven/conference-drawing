@@ -577,7 +577,9 @@ def test_wrapped_up_entry_with_nothing_configured_is_unchanged(
     assert f"<h1>{wrapped.name}</h1>" in main
     assert f"<p>{CLOSED}</p>" in main
     assert "after-logo" not in html
-    assert "<a " not in main
+    # Nothing but the language switch links anywhere.
+    without_switch = re.sub(r'<nav class="language-switch">.*?</nav>', "", main)
+    assert "<a " not in without_switch
 
 
 def test_wrapped_up_entry_shows_conference_markdown_and_logo(

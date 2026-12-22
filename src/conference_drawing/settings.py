@@ -131,6 +131,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "django.template.context_processors.i18n",
+                "conference_drawing.raffle.language.switch_context",
                 "conference_drawing.ops.version_context",
             ],
         },
@@ -171,9 +173,14 @@ SILENCED_SYSTEM_CHECKS = ["django_ratelimit.E003", "django_ratelimit.W001"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-LANGUAGE_CODE = "en-us"
+# Attendee pages come in these languages (raffle/language.py picks one per
+# request); the admin and booth always use LANGUAGE_CODE. There is no
+# LocaleMiddleware on purpose: a browser's Accept-Language never decides.
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("he", "Hebrew")]
+LOCALE_PATHS = [Path(__file__).resolve().parent / "locale"]
 TIME_ZONE = "UTC"
-USE_I18N = False
+USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"

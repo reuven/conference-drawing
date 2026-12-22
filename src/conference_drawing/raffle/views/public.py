@@ -23,6 +23,7 @@ from ...keyed_hash import keyed_digest
 from ..after import resolve_after
 from ..entry_cap import network_entries_allowed, record_network_entry
 from ..forms import EntriesClosed, EntryForm
+from ..language import attendee_page, keep_language
 from ..models import Conference, InstallSettings
 from ..schedule import schedule_context
 
@@ -107,6 +108,7 @@ _limit_posts: Callable[
 _limit_posts = ratelimit(key=network_key, rate="300/m", method="POST", block=True)
 
 
+@attendee_page
 @require_http_methods(["GET", "HEAD", "POST"])
 @_limit_posts
 def entry(request: HttpRequest, slug: str) -> HttpResponseBase:
@@ -153,7 +155,9 @@ def entry(request: HttpRequest, slug: str) -> HttpResponseBase:
 
     if request.method == "POST":
         form = EntryForm(conference, request.POST)
-        thanks_redirect = HttpResponseRedirect(reverse("thanks", args=[slug]))
+        thanks_redirect = HttpResponseRedirect(
+            keep_language(request, reverse("thanks", args=[slug]))
+        )
         thanks_redirect.status_code = 303
         if form.honeypot_filled():
             return thanks_redirect
@@ -186,6 +190,7 @@ def entry(request: HttpRequest, slug: str) -> HttpResponseBase:
     )
 
 
+@attendee_page
 @require_GET
 def thanks(request: HttpRequest, slug: str) -> HttpResponse:
     """Confirm the entry (identical for new and repeat entries)."""
@@ -193,6 +198,7 @@ def thanks(request: HttpRequest, slug: str) -> HttpResponse:
     return render(request, "raffle/thanks.html", schedule_context(conference))
 
 
+@attendee_page
 @require_http_methods(["GET", "HEAD"])
 def home(request: HttpRequest) -> HttpResponseBase:
     """Show the site-wide after-conference page at `/`, or redirect.
@@ -208,6 +214,7 @@ def home(request: HttpRequest) -> HttpResponseBase:
     return render(request, "raffle/home.html", {"after": after, "install": install})
 
 
+@attendee_page
 @require_GET
 def privacy(request: HttpRequest) -> HttpResponse:
     """Show the install's privacy note as escaped text."""
