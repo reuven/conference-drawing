@@ -223,6 +223,15 @@ class InstallSettings(models.Model):
 
     owner_name = models.CharField(max_length=200, blank=True)
     privacy_note = models.TextField(blank=True)
+    privacy_note_he = models.TextField(
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name="privacy note in Hebrew",
+        help_text=(
+            "Shown on the Hebrew privacy page. Leave blank to show the note above."
+        ),
+    )
     followup_ack_text = models.TextField(default=DEFAULT_FOLLOWUP_ACK_TEXT)
     newsletter_checkbox_text = models.TextField(
         db_column="bd_checkbox_text",
@@ -279,6 +288,11 @@ class InstallSettings(models.Model):
     def clean(self) -> None:
         if self.after_mode == AfterMode.REDIRECT and not self.after_redirect_url:
             raise ValidationError({"after_redirect_url": _NEEDS_URL})
+
+    def privacy_note_for(self, language: str) -> str:
+        """The owner's note in `language` if written, else whichever note exists."""
+        notes = {"en": self.privacy_note.strip(), "he": self.privacy_note_he.strip()}
+        return notes.get(language) or notes["en"] or notes["he"]
 
     @classmethod
     def get(cls) -> InstallSettings:

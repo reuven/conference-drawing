@@ -14,7 +14,7 @@ from django.http import (
 )
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.views.decorators.http import require_GET, require_http_methods
 from django_ratelimit.decorators import ratelimit
 from django_ratelimit.exceptions import Ratelimited
@@ -217,5 +217,7 @@ def home(request: HttpRequest) -> HttpResponseBase:
 @attendee_page
 @require_GET
 def privacy(request: HttpRequest) -> HttpResponse:
-    """Show the install's privacy note as escaped text."""
-    return render(request, "raffle/privacy.html", {"install": InstallSettings.get()})
+    """Show the built-in retention facts, then the owner's note as escaped text."""
+    install = InstallSettings.get()
+    note = install.privacy_note_for(translation.get_language() or "en")
+    return render(request, "raffle/privacy.html", {"install": install, "note": note})

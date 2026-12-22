@@ -436,20 +436,55 @@ def test_privacy_page_states_retention(client: Client, db: None) -> None:
     assert sentence in client.get(reverse("privacy")).content.decode()
 
 
-def test_privacy_page_states_snapshot_and_log_retention(
+def test_privacy_page_states_backup_and_log_retention_plainly(
     client: Client, db: None
 ) -> None:
+    """Plain words (Reuven, 2026-12-22: the old paragraph was convoluted)."""
     html = client.get(reverse("privacy")).content.decode()
-    assert "48 hours" in html
-    assert "14 days" in html
-    assert "snapshot" in html.lower()
-    assert "access log" in html.lower()
+    assert (
+        "After that, backup copies are gone within two days, and the web "
+        "server's record of visits within 14 days."
+    ) in html
+    assert "snapshot" not in html.lower()
 
 
-def test_privacy_page_without_note(client: Client, db: None) -> None:
+def test_privacy_page_without_note_shows_no_placeholder(
+    client: Client, db: None
+) -> None:
     response = client.get(reverse("privacy"))
     assert response.status_code == 200
-    assert "No privacy note" in response.content.decode()
+    html = response.content.decode()
+    assert "No privacy note" not in html
+    assert "<p></p>" not in html
+
+
+@pytest.mark.parametrize(
+    ("lang", "english", "hebrew", "shown", "hidden"),
+    [
+        ("he", "English note.", "הערה בעברית.", "הערה בעברית.", "English note."),
+        ("en", "English note.", "הערה בעברית.", "English note.", "הערה בעברית."),
+        ("he", "English note.", "", "English note.", None),
+        ("en", "", "הערה בעברית.", "הערה בעברית.", None),
+    ],
+)
+def test_privacy_note_in_the_page_language_when_written(
+    client: Client,
+    db: None,
+    lang: str,
+    english: str,
+    hebrew: str,
+    shown: str,
+    hidden: str | None,
+) -> None:
+    """The matching note if there is one, else whichever note exists."""
+    install = InstallSettings.get()
+    install.privacy_note = english
+    install.privacy_note_he = hebrew
+    install.save()
+    html = client.get(reverse("privacy") + f"?lang={lang}").content.decode()
+    assert shown in html
+    if hidden is not None:
+        assert hidden not in html
 
 
 # --- client_ip -------------------------------------------------------------

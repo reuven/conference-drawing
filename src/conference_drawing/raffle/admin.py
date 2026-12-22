@@ -69,6 +69,7 @@ class InstallSettingsAdmin(admin.ModelAdmin[InstallSettings], _AfterLogoMedia):
                 "fields": (
                     "owner_name",
                     "privacy_note",
+                    "privacy_note_he",
                     "followup_ack_text",
                     "newsletter_checkbox_text",
                 )
