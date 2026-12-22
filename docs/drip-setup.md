@@ -99,8 +99,8 @@ to personalize the follow-up: `{{ event.want_to_learn }}`.
 
 Trigger: **Recorded a custom event**, event name `Won raffle prize`.
 
-1. Send an email that uses `{{ event.book_title }}`, `{{ event.coupon_code }}`,
-   and `{{ event.prize_url }}`. For example: "You won *{{ event.book_title }}*
+1. Send an email that uses `{{ event.prize_title }}`, `{{ event.coupon_code }}`,
+   and `{{ event.prize_url }}`. For example: "You won *{{ event.prize_title }}*
    at {{ event.conference }}. Claim it here: {{ event.prize_url }} (your code
    is {{ event.coupon_code }})."
 
