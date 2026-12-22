@@ -32,7 +32,10 @@ from tests import factories
 
 HTMX_SHA256 = "d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717"
 HX = {"HX-Request": "true"}
-EXHAUSTED = "No one left in the pool for this copy."
+EXHAUSTED = (
+    "Nobody left to draw for this copy: everyone who entered before Start"
+    " has won, was marked Not here, or is on the exclusion list."
+)
 S = Pick.Status
 APP = Path(booth.__file__).resolve().parents[1]
 STARTED = datetime.datetime(2027, 5, 11, 20, 0, tzinfo=datetime.UTC)
