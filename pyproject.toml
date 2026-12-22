@@ -107,6 +107,8 @@ only_mutate = [
     "*/raffle/validators.py",
     "*/auth.py",
     "*/raffle/access.py",
+    "*/raffle/language.py",
+    "*/raffle/schedule.py",
 ]
 # mutants/ gets a copy of pyproject.toml, so pytest's env (the Postgres test
 # database settings) applies there too. e2e needs a browser, and tests/deploy
