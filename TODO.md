@@ -140,7 +140,8 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
   Ruling 2026-12-22: not reachable. The app imports only Image, ImageOps and
   ImageSequence (validators.py), never ImageMath; ships no release on its own
 - [ ] After the conference: Dependabot PR #8, pytest-testmon 2.4.2 (dev only)
-- [ ] Reuven: UptimeRobot check on `HEAD /health` before the conference
+- ~~Reuven: UptimeRobot check~~ Declined 2026-12-22: the conference runs a few hours
+  and Reuven watches the site himself; an alert wouldn't change what he can do
 
 ### Reuven, on the live server, before the next conference
 
