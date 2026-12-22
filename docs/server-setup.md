@@ -215,6 +215,34 @@ systemctl start conference-drawing-web.socket conference-drawing-web conference-
 systemctl restart conference-drawing-web conference-drawing-drip
 ```
 
+### Upgrading to 0.6
+
+0.6 lets each conference choose its language (English or Hebrew), its own
+checkbox texts, and whether it uses Drip. Two migrations add database
+columns: the new conference fields, and a Hebrew privacy note in Install
+settings. Both are add-only, with database defaults, so 0.5 still runs on
+the upgraded database and existing conferences keep working as before
+(English, the install's texts, Drip on).
+
+- Attendee pages have an "English / עברית" link. The admin and the booth
+  stay in English. See [Languages](admin-guide.md#languages).
+- A drawing's cutoff is now the moment you tap **Start**. Before 0.6 it was
+  the earlier of the scheduled time and Start, so starting late left out
+  people who entered after the scheduled time. Now they are in.
+- The privacy page's built-in text is shorter and plainer, and with no
+  privacy note it no longer says "No privacy note has been added yet."
+- The booth's conference page reloads itself every 5 seconds while Drip jobs
+  are pending.
+- The translations ship compiled in the release, so the server needs no new
+  package and there is no manual step.
+- Rolling back to 0.5 needs no database step. The new columns stay, unused,
+  and are picked up again when you upgrade. While 0.5 runs, though, every
+  conference is in English with the install's checkbox texts, and **Use
+  Drip** is ignored: if Drip is set up, 0.5 sends digital prizes and wrap-up
+  to Drip even for a conference you unticked it on. Don't roll back during
+  such a conference, or clear the Drip keys first
+  ([Changing a setting on the server](#changing-a-setting-on-the-server)).
+
 ### Upgrading to 0.5
 
 0.5 calls what you give away a **prize** instead of a book. It changes no
