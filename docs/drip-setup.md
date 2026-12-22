@@ -32,6 +32,13 @@ newsletter itself.
    worker, so Drip being slow or down never delays a drawing. The conference
    page at `/booth/<slug>/` shows how many are pending or failed and has a
    "Retry failed" button.
+3. Drip is used per conference. Each conference has a **Use Drip** box in
+   the admin, ticked by default. Untick it and the app sends nothing to Drip
+   for that conference: no `Won raffle prize` events, nothing at wrap-up.
+   Digital codes then show on the booth page, for you to hand out. Jobs
+   queued before you unticked it are not sent; they show as failed
+   ("DripOff"). See the
+   [admin guide](admin-guide.md#language-wording-and-drip).
 
 ## What the app sends
 
@@ -57,21 +64,29 @@ use the event as the trigger (workflow A below). Physical prizes send nothing.
 
 ### Wrap-up: subscribers, tags, and an event
 
-When you tap "Wrap up", every entrant **except those on the conference's
-exclusion list** is created or updated as a subscriber (email and first name,
-no status), in batches of up to 1000. Each gets these tags, where `<slug>` is
-the conference's slug (for example `pycon-us-2027`):
+When you tap "Wrap up" on a conference that uses Drip, every entrant
+**except those on the conference's exclusion list** is created or updated as
+a subscriber (email and first name, no status), in batches of up to 1000.
+Each gets these tags, where `<slug>` is the conference's slug (for example
+`pycon-us-2027`):
 
 | Tag | Applied to |
 |---|---|
 | `<slug>-raffle` | every entrant sent |
 | `<slug>-raffle-winner` | winners: a Claimed physical pick, or any digital pick |
 | `<slug>-raffle-nonwinner` | everyone else |
-| `<slug>-newsletter-optin` | entrants who ticked the newsletter checkbox (the text you set in Install settings) |
+| `<slug>-newsletter-optin` | entrants who ticked the newsletter checkbox |
 
 Before version 0.3 this tag was `<slug>-bd-optin`. Conferences wrapped up
 earlier keep that tag in Drip, and a workflow that branches on it needs the
 new name for conferences from 0.3 on.
+
+The newsletter checkbox's wording is the conference's own text, or the one
+in Install settings. A conference can also have no newsletter checkbox at
+all. Then nobody gets `<slug>-newsletter-optin`, and in workflow B everyone
+takes the "does not have the tag" branch, so leave that branch out of such a
+conference's workflow if you don't mean to add its entrants to your
+newsletter.
 
 Only people who ticked that box also carry an EU consent grant, with the
 wording they saw. Everyone else carries no consent fields.
