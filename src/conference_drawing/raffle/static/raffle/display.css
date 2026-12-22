@@ -9,7 +9,8 @@ body.display {
   text-align: center;
 }
 
-body.display footer {
+body.display footer,
+body.display .language-switch {
   display: none;
 }
 
