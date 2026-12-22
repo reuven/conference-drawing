@@ -1,6 +1,7 @@
 {% extends "raffle/base.html" %}
-{% block title %}Please wait{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Please wait" %}{% endblock %}
 {% block content %}
-<h1>Too many tries</h1>
-<p>You're sending these too quickly. Please wait a minute and try again.</p>
+<h1>{% translate "Too many tries" %}</h1>
+<p>{% translate "You're sending these too quickly. Please wait a minute and try again." %}</p>
 {% endblock %}

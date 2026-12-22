@@ -1,5 +1,6 @@
+{% load i18n %}
 {% if prizes %}
-<h2>Prizes in the drawings</h2>
+<h2>{% translate "Prizes in the drawings" %}</h2>
 <ul>
   {% for prize in prizes %}<li>{{ prize.title }}</li>{% endfor %}
 </ul>

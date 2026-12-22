@@ -1,6 +1,7 @@
 {% extends "raffle/base.html" %}
-{% block title %}Thanks{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Thanks" %}{% endblock %}
 {% block content %}
-<h1>Thanks — you're in the drawing.</h1>
+<h1>{% translate "Thanks — you're in the drawing." %}</h1>
 {% include "raffle/_schedule.html" %}
 {% endblock %}
