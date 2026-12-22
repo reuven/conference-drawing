@@ -320,6 +320,19 @@ class Prize(models.Model):
 class Conference(models.Model):
     """One event at which drawings are run; owns its entrants and settings."""
 
+    class Language(models.TextChoices):
+        """Languages the attendee pages, flyer and booth display come in."""
+
+        ENGLISH = "en", "English"
+        HEBREW = "he", "Hebrew (\u05e2\u05d1\u05e8\u05d9\u05ea)"
+
+    class Newsletter(models.TextChoices):
+        """Where a conference's newsletter checkbox wording comes from."""
+
+        SITE = "site", "Use the install settings' text"
+        NONE = "none", "No newsletter checkbox"
+        OWN = "own", "This conference's own text (below)"
+
     name = models.CharField(max_length=200, validators=[validate_label])
     slug = models.CharField(
         max_length=60,
@@ -379,6 +392,48 @@ class Conference(models.Model):
         validators=[validate_redirect_url],
         help_text="https only.",
     )
+    language = models.CharField(
+        max_length=5,
+        choices=Language,
+        default=Language.ENGLISH,
+        db_default=Language.ENGLISH,
+        help_text=(
+            "The entry form, thanks page, flyer and booth display start in this "
+            "language; attendees can switch. Texts you type stay as you type them."
+        ),
+    )
+    followup_ack_text = models.TextField(
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name="follow-up checkbox text",
+        help_text=(
+            "The required checkbox on this conference's entry form. Leave blank to "
+            "use the install settings' text; write it in the conference's language."
+        ),
+    )
+    newsletter = models.CharField(
+        max_length=5,
+        choices=Newsletter,
+        default=Newsletter.SITE,
+        db_default=Newsletter.SITE,
+        verbose_name="newsletter checkbox",
+    )
+    newsletter_checkbox_text = models.TextField(
+        blank=True,
+        default="",
+        db_default="",
+        help_text='Only with "This conference\'s own text" above.',
+    )
+    use_drip = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="use Drip",
+        help_text=(
+            "Untick to send nothing to Drip for this conference: digital codes "
+            "show at the booth and in the CSV, and wrap-up sends no one."
+        ),
+    )
     helpers = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,
@@ -394,6 +449,18 @@ class Conference(models.Model):
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         _save_replacing_logo(self, super().save, *args, **kwargs)
+
+    def followup_text(self, install: InstallSettings) -> str:
+        """The follow-up checkbox wording this conference's form shows."""
+        return self.followup_ack_text.strip() or install.followup_ack_text
+
+    def newsletter_text(self, install: InstallSettings) -> str:
+        """The newsletter checkbox wording, or "" when the form shows none."""
+        if self.newsletter == self.Newsletter.NONE:
+            return ""
+        if self.newsletter == self.Newsletter.OWN:
+            return self.newsletter_checkbox_text.strip()
+        return install.newsletter_checkbox_text.strip()
 
     def entry_window(self, today: datetime.date) -> Literal["before", "open", "after"]:
         """Say where `today` (a date in the conference's zone) falls.
@@ -411,6 +478,14 @@ class Conference(models.Model):
         errors: dict[str, str] = {}
         if self.starts_on and self.ends_on and self.ends_on < self.starts_on:
             errors["ends_on"] = "The end date is before the start date."
+        own_text = self.newsletter_checkbox_text.strip()
+        if self.newsletter == self.Newsletter.OWN and not own_text:
+            errors["newsletter_checkbox_text"] = "Write the newsletter checkbox text."
+        elif self.newsletter != self.Newsletter.OWN and own_text:
+            errors["newsletter_checkbox_text"] = (
+                'This text is used only with "This conference\'s own text". '
+                "Choose that, or clear the text."
+            )
         if self.after_mode == AfterMode.REDIRECT and not self.after_redirect_url:
             # Read-only lookup: clean() must not create the site row.
             site_url = (
