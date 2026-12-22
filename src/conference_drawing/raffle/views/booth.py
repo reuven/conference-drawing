@@ -45,7 +45,7 @@ from ..draw import (
     undo_last,
     undo_rule,
 )
-from ..drip.config import drip_settings
+from ..drip.config import drip_for
 from ..drip.outbox import enqueue_won_prize, failed_count, pending_count, requeue_failed
 from ..models import (
     AuditEvent,
@@ -210,7 +210,7 @@ def _row(
 
 def _build(drawing: Drawing) -> list[LineView]:
     """Read the drawing's lines, copies and picks fresh from the database."""
-    show_codes = drip_settings() is None
+    show_codes = drip_for(drawing.conference) is None
     lines = PrizeLine.objects.filter(drawing=drawing).select_related("prize")
     picks = list(
         Pick.objects.filter(prize_line__drawing=drawing)
@@ -317,7 +317,7 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
     """List a conference's drawings with their local times and states."""
     conf = conference_or_404(request.user, slug)
     rows = list(Drawing.objects.filter(conference=conf).select_related("conference"))
-    drip_on = drip_settings() is not None
+    drip_on = drip_for(conf) is not None
     owner = is_owner(request.user)
     extra: dict[str, Any] = {}
     if owner:
@@ -346,7 +346,7 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
 def retry_failed(request: HttpRequest, slug: str) -> HttpResponse:
     """Requeue this conference's failed Drip jobs; 404 when Drip isn't in use."""
     conf = conference_or_404(request.user, slug, owner_only=True)
-    if drip_settings() is None:
+    if drip_for(conf) is None:
         raise Http404
     count = requeue_failed(
         OutboxJob.objects.filter(conference=conf), now=timezone.now()
@@ -364,7 +364,7 @@ def wrapup_page(request: HttpRequest, slug: str) -> HttpResponse:
     back as a message on the same page, never a 500.
     """
     conf = conference_or_404(request.user, slug, owner_only=True)
-    drip_on = drip_settings() is not None
+    drip_on = drip_for(conf) is not None
     if request.method == "POST":
         try:
             result = wrap_up(conf, now=timezone.now())

@@ -28,7 +28,7 @@ from pydantic import ValidationError
 
 from ..models import Conference, OutboxJob, Pick
 from .client import DripClient, DripError
-from .config import drip_settings
+from .config import drip_for
 from .payloads import EventPayload, SubscriberPayload, won_prize_event
 
 logger = logging.getLogger(__name__)
@@ -70,9 +70,9 @@ def enqueue_won_prize(pick: Pick, *, now: datetime.datetime) -> OutboxJob | None
     Call this inside the pick's transaction so the pick and its job commit or
     roll back together.
     """
-    if drip_settings() is None:
-        return None
     conference = pick.prize_line.drawing.conference
+    if drip_for(conference) is None:
+        return None
     try:
         payload = won_prize_event(pick).to_json()
     except ValidationError:

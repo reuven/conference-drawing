@@ -663,7 +663,7 @@ def test_helper_conference_page_hides_owner_controls(
     conference: Conference,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(booth, "drip_settings", lambda: object())
+    monkeypatch.setattr(booth, "drip_for", lambda conf: object())
     html = helper.get(reverse("booth-conference", args=["pycon"])).content.decode()
     assert reverse("display", args=[conference.display_token]) in html
     assert reverse("booth-flyer", args=["pycon"]) in html
@@ -679,7 +679,7 @@ def test_owner_conference_page_shows_owner_controls(
     conference: Conference,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(booth, "drip_settings", lambda: object())
+    monkeypatch.setattr(booth, "drip_for", lambda conf: object())
     url = reverse("booth-conference", args=["pycon"])
     html = owner.get(url).content.decode()
     for name in ("export", "wrapup", "retry-failed"):
