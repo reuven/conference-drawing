@@ -148,6 +148,22 @@ class ConferenceAdmin(admin.ModelAdmin[Conference], _AfterLogoMedia):
             },
         ),
         (
+            "Language, wording and Drip",
+            {
+                "description": (
+                    "What attendees read and tick on this conference's form, "
+                    "and whether anything goes to Drip."
+                ),
+                "fields": (
+                    "language",
+                    "followup_ack_text",
+                    "newsletter",
+                    "newsletter_checkbox_text",
+                    "use_drip",
+                ),
+            },
+        ),
+        (
             "After a conference",
             {
                 "classes": ["collapse"],
