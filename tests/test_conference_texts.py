@@ -15,7 +15,11 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from conference_drawing.raffle.drip.outbox import enqueue_won_prize
+from conference_drawing.raffle.drip.outbox import (
+    claim_due,
+    enqueue_won_prize,
+    requeue_failed,
+)
 from conference_drawing.raffle.forms import EntryForm
 from conference_drawing.raffle.models import (
     Conference,
@@ -217,3 +221,39 @@ def test_a_drip_conference_still_queues(db: None, settings: Any) -> None:
     settings.DRIP_API_KEY = "key"
     pick = _digital_pick(factories.make_conference())
     assert enqueue_won_prize(pick, now=timezone.now()) is not None
+
+
+def _queued(conf: Conference, status: str = OutboxJob.Status.PENDING) -> OutboxJob:
+    return OutboxJob.objects.create(
+        conference=conf, kind=OutboxJob.Kind.EVENT, payload={}, status=status
+    )
+
+
+def test_jobs_queued_before_drip_was_turned_off_are_never_sent(db: None) -> None:
+    """The switch holds where sending happens, not only where jobs are queued."""
+    conf = factories.make_conference()
+    job = _queued(conf)
+    conf.use_drip = False
+    conf.save()
+    assert claim_due(now=timezone.now(), limit=10) == []
+    job.refresh_from_db()
+    assert job.status == OutboxJob.Status.FAILED
+    assert job.last_error_class == "DripOff"
+
+
+def test_other_conferences_jobs_are_still_claimed(db: None) -> None:
+    off = factories.make_conference(use_drip=False)
+    _queued(off)
+    on_job = _queued(factories.make_conference())
+    assert claim_due(now=timezone.now(), limit=10) == [on_job.pk]
+
+
+def test_retry_skips_conferences_with_drip_off(db: None) -> None:
+    off = factories.make_conference(use_drip=False)
+    on = factories.make_conference()
+    off_job = _queued(off, OutboxJob.Status.FAILED)
+    on_job = _queued(on, OutboxJob.Status.FAILED)
+    assert requeue_failed(OutboxJob.objects.all(), now=timezone.now()) == 1
+    off_job.refresh_from_db()
+    on_job.refresh_from_db()
+    assert (off_job.status, on_job.status) == ("failed", "pending")

@@ -113,9 +113,9 @@ def requeue_failed(jobs: QuerySet[OutboxJob], *, now: datetime.datetime) -> int:
     The one place that knows how to requeue; the admin action and the booth's
     retry button both call it.
     """
-    return jobs.filter(status=OutboxJob.Status.FAILED).update(
-        status=OutboxJob.Status.PENDING, attempts=0, next_attempt_at=now
-    )
+    return jobs.filter(
+        status=OutboxJob.Status.FAILED, conference__use_drip=True
+    ).update(status=OutboxJob.Status.PENDING, attempts=0, next_attempt_at=now)
 
 
 def claim_due(*, now: datetime.datetime, limit: int) -> list[int]:
@@ -127,8 +127,14 @@ def claim_due(*, now: datetime.datetime, limit: int) -> list[int]:
     workers never wait on each other or claim the same job.
     A job whose lease lapsed after its last attempt (a crash mid-send) is
     retired as failed rather than claimed again, so a poison job cannot loop.
+    So is a job whose conference had "Use Drip" unticked after it was queued:
+    the switch holds where sending happens, and a retired job neither blocks
+    deleting entrants (as a pending one would) nor sends if re-ticked.
     """
     with transaction.atomic():
+        OutboxJob.objects.filter(
+            status=OutboxJob.Status.PENDING, conference__use_drip=False
+        ).update(status=OutboxJob.Status.FAILED, last_error_class="DripOff")
         OutboxJob.objects.filter(
             status=OutboxJob.Status.PENDING,
             next_attempt_at__lte=now,
@@ -136,9 +142,11 @@ def claim_due(*, now: datetime.datetime, limit: int) -> list[int]:
         ).update(status=OutboxJob.Status.FAILED, last_error_class="LeaseExpired")
         ids = list(
             OutboxJob.objects.filter(
-                status=OutboxJob.Status.PENDING, next_attempt_at__lte=now
+                status=OutboxJob.Status.PENDING,
+                next_attempt_at__lte=now,
+                conference__use_drip=True,
             )
-            .select_for_update(skip_locked=True)
+            .select_for_update(skip_locked=True, of=("self",))
             .order_by("next_attempt_at", "id")
             .values_list("pk", flat=True)[:limit]
         )
