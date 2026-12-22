@@ -13,7 +13,7 @@ LINK = '<link rel="icon" href="/static/raffle/favicon.svg" type="image/svg+xml">
 
 
 def test_icon_is_an_svg() -> None:
-    root = ET.parse(ICON).getroot()
+    root = ET.parse(ICON).getroot()  # noqa: S314 -- our own file, not input
     assert root.tag == "{http://www.w3.org/2000/svg}svg"
 
 
