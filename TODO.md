@@ -152,7 +152,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Each conference: language (English default, or Hebrew), its own follow-up
       checkbox text, newsletter checkbox (site-wide text / none / its own text),
       and "Use Drip" (on by default; off = nothing sent, codes shown at the booth)
-- [ ] Attendee pages in the conference's language, with a switch: entry, thanks,
+- [x] Attendee pages in the conference's language, with a switch: entry, thanks,
       not open, closed, rate limits, privacy; the flyer and booth display follow
       the conference's language; Hebrew pages right to left. Booth and admin stay English
 - [x] Hebrew translations (Claude drafts; Reuven reviews before the dry run)
@@ -163,8 +163,10 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Plain wording when nobody is left to draw
 - [x] Booth page refreshes itself and says so while Drip jobs are pending
 - [x] A site icon (stops the favicon.ico 404s)
-- [ ] Version 0.6.0, CI gate (unit + e2e), mutmut on changed modules, tag
-- [ ] Upgrade wp2 before the Wednesday-morning dry run
+- [x] Version 0.6.0, CI gate (unit + e2e), mutmut on changed modules, tag
+- [x] Upgrade wp2 before the Wednesday-morning dry run
+- [ ] Reuven: accept or reject Fable's Hebrew suggestions (one real error: the
+      maqaf in "%(rest)s ו־%(last)s"), then Claude updates the catalog
 - [ ] Reuven: Wednesday dry run, then set up hrus-2026
 
 ### Reuven, on the live server, before the next conference
