@@ -87,12 +87,16 @@ No. Entering means one follow-up email after the conference. The newsletter
 is only for people who ticked that box.
 
 **"What do you do with my information?"**
-The entry form has a link, "How your information is used", that explains it.
+The entry form has a link, "How we use your details", that explains it.
 
 **"Can I enter for my friend?"**
 Best if the friend enters on their own phone: entering means agreeing to the
 follow-up email, and that should be their choice. A physical prize goes only to
 the person whose name is called, if they're here.
+
+**"Can I read the form in English (or Hebrew)?"**
+Yes. The link at the top of the form, "English" or "עברית", switches the
+language.
 
 **"I entered twice by mistake."**
 No problem: the second entry is ignored. Different spellings of the same
