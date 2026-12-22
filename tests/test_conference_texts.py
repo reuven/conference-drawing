@@ -8,7 +8,9 @@ site-wide settings.
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
+from conference_drawing.raffle.forms import EntryForm
 from conference_drawing.raffle.models import Conference, InstallSettings
 from tests import factories
 
@@ -84,3 +86,44 @@ def test_language_must_be_offered(db: None) -> None:
     with pytest.raises(ValidationError) as caught:
         conf.full_clean()
     assert "language" in caught.value.message_dict
+
+
+# --- the entry form ----------------------------------------------------------
+
+
+def _form(conf: Conference, **data: str) -> EntryForm:
+    return EntryForm(conf, {"name": "Ada", "email": "ada@example.com", **data})
+
+
+def test_form_shows_the_conference_followup_text(install: InstallSettings) -> None:
+    conf = factories.make_conference(followup_ack_text="מייל אחד אחרי הכנס.")
+    assert _form(conf).fields["followup_ack"].label == "מייל אחד אחרי הכנס."
+
+
+def test_form_has_no_newsletter_box_when_the_conference_says_none(
+    install: InstallSettings,
+) -> None:
+    conf = factories.make_conference(newsletter=N.NONE)
+    assert "newsletter_optin" not in _form(conf).fields
+
+
+def test_form_offers_the_conference_newsletter_text(install: InstallSettings) -> None:
+    conf = factories.make_conference(
+        newsletter=N.OWN, newsletter_checkbox_text="Join my list."
+    )
+    assert _form(conf).fields["newsletter_optin"].label == "Join my list."
+
+
+def test_entrant_records_the_texts_it_was_shown(install: InstallSettings) -> None:
+    """Consent is evidence: store what this conference's form said."""
+    conf = factories.make_conference(
+        followup_ack_text="Own follow-up.",
+        newsletter=N.OWN,
+        newsletter_checkbox_text="Join my list.",
+    )
+    form = _form(conf, followup_ack="on", newsletter_optin="on")
+    assert form.is_valid(), form.errors
+    entrant = form.save(timezone.now())
+    assert entrant is not None
+    assert entrant.followup_ack_text == "Own follow-up."
+    assert entrant.newsletter_optin_text == "Join my list."

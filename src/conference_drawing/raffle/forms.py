@@ -64,12 +64,12 @@ class EntryForm(forms.Form):
     def __init__(self, conference: Conference, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.conference = conference
-        self.install = InstallSettings.get()
-        self.fields["followup_ack"].label = self.install.followup_ack_text
-        if self.install.newsletter_checkbox_text.strip():
-            self.fields[
-                "newsletter_optin"
-            ].label = self.install.newsletter_checkbox_text
+        install = InstallSettings.get()
+        self.followup_text = conference.followup_text(install)
+        self.newsletter_text = conference.newsletter_text(install)
+        self.fields["followup_ack"].label = self.followup_text
+        if self.newsletter_text:
+            self.fields["newsletter_optin"].label = self.newsletter_text
         else:
             # No newsletter wording means no checkbox: nothing to consent to.
             del self.fields["newsletter_optin"]
@@ -182,11 +182,9 @@ class EntryForm(forms.Form):
             name=self.cleaned_data["name"],
             email=email,
             answers=answers,
-            followup_ack_text=self.install.followup_ack_text,
+            followup_ack_text=self.followup_text,
             followup_ack_at=now,
-            newsletter_optin_text=self.install.newsletter_checkbox_text
-            if opted_in
-            else "",
+            newsletter_optin_text=self.newsletter_text if opted_in else "",
             newsletter_optin_at=now if opted_in else None,
             created_at=now,
         )
