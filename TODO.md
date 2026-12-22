@@ -130,6 +130,14 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 - [x] Version 0.5.1, CI gate on the branch, tag
 - [x] Upgrade wp2 (with Reuven's go-ahead)
 
+## v0.5.2 — security upgrade before the HR conference (Thursday 2026-12-24)
+
+- [ ] Django 6.1.4: fixes 7 Dependabot alerts (1 critical: SQL injection via `__in`/`__range`)
+- [ ] Apply Dependabot's other PRs: httpx 0.29, hypothesis, mutmut, pytest-testmon, setup-uv
+- [ ] Version 0.5.2, CI gate (unit + e2e) on the branch, merge, tag; 0 open alerts
+- [ ] Upgrade wp2 (Reuven's go-ahead: 2026-12-22)
+- [ ] Reuven: UptimeRobot check on `HEAD /health` before the conference
+
 ### Reuven, on the live server, before the next conference
 
 - [ ] A test drawing, start to wrap-up
