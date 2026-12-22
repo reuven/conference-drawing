@@ -132,10 +132,14 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 
 ## v0.5.2 — security upgrade before the HR conference (Thursday 2026-12-24)
 
-- [ ] Django 6.1.4: fixes 7 Dependabot alerts (1 critical: SQL injection via `__in`/`__range`)
-- [ ] Apply Dependabot's other PRs: httpx 0.29, hypothesis, mutmut, pytest-testmon, setup-uv
-- [ ] Version 0.5.2, CI gate (unit + e2e) on the branch, merge, tag; 0 open alerts
-- [ ] Upgrade wp2 (Reuven's go-ahead: 2026-12-22)
+- [x] Django 6.1.4: fixes 7 Dependabot alerts (1 critical: SQL injection via `__in`/`__range`)
+- [x] Apply Dependabot's other PRs: httpx 0.29, hypothesis, mutmut, pytest-testmon, setup-uv
+- [x] Version 0.5.2, CI gate (unit + e2e) on the branch, merge, tag; 0 open alerts
+- [x] Upgrade wp2 (Reuven's go-ahead: 2026-12-22)
+- [ ] Pillow alert #8 (ImageMath crash, no fix released yet): upgrade when one ships.
+  Ruling 2026-12-22: not reachable. The app imports only Image, ImageOps and
+  ImageSequence (validators.py), never ImageMath; ships no release on its own
+- [ ] After the conference: Dependabot PR #8, pytest-testmon 2.4.2 (dev only)
 - [ ] Reuven: UptimeRobot check on `HEAD /health` before the conference
 
 ### Reuven, on the live server, before the next conference
