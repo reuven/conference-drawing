@@ -154,22 +154,24 @@ def test_early_ok_overrides_the_window(conf: Conference) -> None:
     assert d.cutoff_at == NOW
 
 
-@pytest.mark.parametrize(
-    ("scheduled", "expected"), [(SCHEDULED, NOW), (BEFORE, BEFORE)]
-)
-def test_start_sets_cutoff_to_earlier_of_scheduled_and_now(
+@pytest.mark.parametrize("scheduled", [SCHEDULED, BEFORE])
+def test_start_sets_cutoff_to_the_moment_start_is_tapped(
     conf: Conference,
     drawing_factory: Callable[..., Drawing],
     scheduled: datetime.datetime,
-    expected: datetime.datetime,
 ) -> None:
+    """Started late, a drawing still includes the crowd that entered meanwhile.
+
+    (Before 0.6 the cutoff was the earlier of the scheduled time and Start, so
+    a drawing started ten minutes late left out everyone who entered in them.)
+    """
     d = drawing_factory(conf, scheduled_at=scheduled)
     factories.make_prize_line(d)
     start_drawing(d, now=NOW, rng=rng())
     d.refresh_from_db()
     assert d.status == Drawing.Status.OPEN
     assert d.started_at == NOW
-    assert d.cutoff_at == expected
+    assert d.cutoff_at == NOW
 
 
 def test_lines_drawn_in_position_order_and_slots_numbered(
