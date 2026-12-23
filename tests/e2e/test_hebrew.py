@@ -75,9 +75,7 @@ def test_hebrew_flyer_prints_one_page(
     owner_desktop_page: Page, live_server: Any, hebrew: Conference
 ) -> None:
     owner_desktop_page.goto(f"{live_server.url}/booth/hrus/flyer/")
-    expect(
-        owner_desktop_page.get_by_text("סרקו והירשמו להגרלה.")
-    ).to_be_visible()
+    expect(owner_desktop_page.get_by_text("סרקו והירשמו להגרלה.")).to_be_visible()
     pdf = owner_desktop_page.pdf()
     assert pdf.startswith(b"%PDF")
     # Same page count as the English flyer test (see test_flows.py).
