@@ -262,7 +262,7 @@ def test_before_start_shows_not_open_page(
         assert conference.name in body
         assert f"{opens:%B} {opens.day}, {opens.year}" in body
         assert "<form" not in body
-        assert "Prizes in the drawing" in body
+        assert "Prize in the drawing" in body
     assert Entrant.objects.count() == 0
 
 
