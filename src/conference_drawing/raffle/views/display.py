@@ -12,9 +12,11 @@ import datetime
 import math
 import secrets
 from typing import TypedDict
+from zoneinfo import ZoneInfo
 
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone, translation
 from django.views.decorators.http import require_GET
 
@@ -27,6 +29,7 @@ from ..models import (
     Pick,
     PrizeLine,
 )
+from ..qr import qr_svg
 from ..schedule import format_time
 from ..timezones import to_local
 
@@ -106,7 +109,17 @@ def _countdown(
     }
 
 
-def _context(conf: Conference, token: str) -> dict[str, object]:
+def _entry_url(
+    request: HttpRequest, conf: Conference, now: datetime.datetime
+) -> str | None:
+    """The address to scan, or None once entering would lead nowhere."""
+    today = timezone.localdate(now, timezone=ZoneInfo(conf.time_zone))
+    if conf.wrapped_up_at is not None or conf.entry_window(today) == "after":
+        return None
+    return request.build_absolute_uri(reverse("entry", args=[conf.slug]))
+
+
+def _context(request: HttpRequest, conf: Conference, token: str) -> dict[str, object]:
     now = _now()
     drawings = Drawing.objects.filter(conference=conf)
     shown = drawings.filter(status=Drawing.Status.OPEN).order_by("-started_at").first()
@@ -134,14 +147,18 @@ def _context(conf: Conference, token: str) -> dict[str, object]:
     )
     label = ""
     countdown = None
+    entry_url = None
     if upcoming is not None:
         label = format_time(to_local(upcoming.scheduled_at, conf.time_zone))
         countdown = _countdown(upcoming.scheduled_at, now)
+        entry_url = _entry_url(request, conf, now)
     return {
         **context,
         "mode": "idle",
         "next_label": label,
         "countdown": countdown,
+        "entry_qr": qr_svg(entry_url) if entry_url else "",
+        "short_url": entry_url.split("://", 1)[-1] if entry_url else "",
         "entry_count": Entrant.objects.filter(conference=conf).count(),
     }
 
@@ -153,7 +170,7 @@ def display(request: HttpRequest, token: str) -> HttpResponse:
     with translation.override(conf.language):
         install = InstallSettings.get()
         context = {
-            **_context(conf, token),
+            **_context(request, conf, token),
             "install": install,
             "logo_url": resolve_after(install, conf).logo_url,
         }
@@ -166,4 +183,6 @@ def panel(request: HttpRequest, token: str) -> HttpResponse:
     conf = _conference_for(token)
     # No-store and noindex headers come from DefaultHeadersMiddleware (HTML).
     with translation.override(conf.language):
-        return render(request, "raffle/display/_panel.html", _context(conf, token))
+        return render(
+            request, "raffle/display/_panel.html", _context(request, conf, token)
+        )

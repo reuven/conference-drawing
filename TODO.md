@@ -200,6 +200,8 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Booth display: countdown to the next drawing; day and time on one line
 - [x] Booth display: "Winner" for one name; ten names fit on the screen; logo
 - [x] Released and deployed as v0.6.3 (2026-12-23, commit 065792f)
+- [x] Booth display: a QR code for the entry page, between drawings
+- [ ] Released and deployed as v0.6.4
 
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 

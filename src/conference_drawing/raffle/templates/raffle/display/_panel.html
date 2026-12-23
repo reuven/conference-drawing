@@ -11,6 +11,8 @@
 {% endfor %}
 {% else %}
 <h1>{{ conference.name }}</h1>
+<div class="idle">
+<div>
 {% if next_label %}
 <p class="label">{% translate "Next drawing" %}</p>
 <p class="big">{{ next_label }}</p>
@@ -20,4 +22,11 @@
 {% endif %}
 <p class="label">{% translate "Entries so far" %}</p>
 <p class="big">{{ entry_count }}</p>
+</div>
+{% if entry_qr %}<div class="enter">
+<p class="lead">{% translate "Scan to enter to win a prize." %}</p>
+{{ entry_qr|safe }}
+<p class="short-url">{{ short_url }}</p>
+</div>{% endif %}
+</div>
 {% endif %}

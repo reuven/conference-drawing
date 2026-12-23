@@ -194,3 +194,53 @@ def test_six_names_or_more_go_in_two_columns(
     for slot in range(1, names + 1):
         factories.make_pick(line, factories.make_entrant(conf), slot=slot)
     assert ('<ul class="many">' in _panel(client, conf)) is many
+
+
+def _code_for(conference: Conference) -> str:
+    """The drawn squares of the QR code for this conference's entry page."""
+    url = "http://testserver" + reverse("entry", args=[conference.slug])
+    path = re.search(
+        r' d="([^"]+)"', segno.make(url, error="m").svg_inline(omitsize=True)
+    )
+    assert path is not None
+    return path.group(1)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("opens_in_days", [0, 3])
+def test_display_has_a_code_for_the_entry_page(
+    client: Client, opens_in_days: int
+) -> None:
+    """The screen is where people look; before opening day it says when to come."""
+    day = NOW.date() + datetime.timedelta(days=opens_in_days)
+    conf = factories.make_conference(
+        language="he", time_zone="Asia/Jerusalem", starts_on=day, ends_on=day
+    )
+    factories.make_drawing(conf, scheduled_at=NOW + datetime.timedelta(days=3))
+    html = _panel(client, conf)
+    assert _code_for(conf) in html
+    assert "סרקו והירשמו להגרלה." in html
+    assert f'<p class="short-url">testserver/c/{conf.slug}/</p>' in html
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("why", ["drawing", "over", "wrapped", "nothing left"])
+def test_display_has_no_code_when_entering_is_pointless(
+    client: Client, why: str
+) -> None:
+    day = NOW.date() - datetime.timedelta(days=1 if why == "over" else 0)
+    conf = factories.make_conference(
+        time_zone="UTC",
+        starts_on=day,
+        ends_on=day,
+        wrapped_up_at=NOW if why == "wrapped" else None,
+    )
+    if why != "nothing left":
+        factories.make_drawing(
+            conf,
+            scheduled_at=NOW,
+            status=Drawing.Status.OPEN if why == "drawing" else "scheduled",
+        )
+    html = _panel(client, conf)
+    assert "<svg" not in html
+    assert "short-url" not in html

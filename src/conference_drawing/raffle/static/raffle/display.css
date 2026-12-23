@@ -77,6 +77,32 @@ body.display .language-switch {
   border-radius: 1vmin;
 }
 
+/* Between drawings: when and how many, beside the code to scan. */
+.display .idle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 2vmin 4vmin;
+}
+
+.display .enter p {
+  margin: 0 0 1vmin;
+}
+
+.display .enter svg {
+  display: block;
+  width: 50vmin;
+  height: 50vmin;
+  margin: 0 auto 1vmin;
+  background: #fff; /* scanners need dark on light */
+}
+
+.display .short-url {
+  direction: ltr;
+  font-size: 3vmin;
+}
+
 .display .label {
   margin: 4vmin 0 0;
   font-size: 4vmin;
