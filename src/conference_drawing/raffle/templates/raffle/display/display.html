@@ -8,7 +8,8 @@
 {% block content %}
 {# Outside the panel, so the 2-second refresh never reloads it. #}
 {% if logo_url %}<img class="logo" src="{{ logo_url }}" alt="{{ install.owner_name }}">{% endif %}
-<div id="panel" hx-get="{% url 'display-panel' token %}" hx-trigger="every 2s" hx-swap="innerHTML">
+{# The timeout: a request lost on bad Wi-Fi would otherwise hold up every later one. #}
+<div id="panel" hx-request='{"timeout": 5000}' hx-get="{% url 'display-panel' token %}" hx-trigger="every 2s" hx-swap="innerHTML">
   {% include "raffle/display/_panel.html" %}
 </div>
 {% endblock %}

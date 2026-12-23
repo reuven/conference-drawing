@@ -286,6 +286,19 @@ footer {
   min-height: 3rem;
 }
 
+/* A changed row puts new buttons where the old ones were: for a moment they
+   ignore taps, so a double tap on Claimed can't also press Undo. */
+.slot {
+  animation: ignore-taps 0.6s;
+}
+
+@keyframes ignore-taps {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
 .pick .winner {
   margin: 0 0 0.5rem;
 }
