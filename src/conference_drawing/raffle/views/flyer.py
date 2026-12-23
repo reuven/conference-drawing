@@ -33,7 +33,9 @@ def _render_flyer(
 ) -> HttpResponse:
     """The flyer itself; attendees read it, so it is in the conference's language."""
     entry_url = request.build_absolute_uri(reverse("entry", args=[slug]))
-    qr = segno.make(entry_url, error="m").svg_inline(scale=10)
+    # A viewBox, not a fixed size, so print.css scales the whole code, quiet
+    # zone included; a fixed 410px code in a 3.4in box was cropped.
+    qr = segno.make(entry_url, error="m").svg_inline(omitsize=True)
     drawings = upcoming_drawings(conference)
     return render(
         request,

@@ -57,6 +57,24 @@ def test_flyer_qr_encodes_entry_url(owner: Client, conference: Conference) -> No
     assert "testserver/c/pycon/" in html
 
 
+def test_flyer_qr_scales_whole_instead_of_cropping(
+    owner: Client, conference: Conference
+) -> None:
+    """print.css sizes the code to 3.4in. An <svg> with fixed width/height
+    and no viewBox is cropped to that box instead of scaled: on 2026-12-23
+    the right and bottom edges, a corner square and the quiet zone were cut
+    off, and phones couldn't scan it. The viewBox must span the whole code,
+    border included."""
+    html = _flyer(owner, conference)
+    tag = re.search(r"<svg[^>]*>", html)
+    assert tag is not None
+    entry_url = "http://testserver" + reverse("entry", args=["pycon"])
+    width, height = segno.make(entry_url, error="m").symbol_size()
+    assert f'viewBox="0 0 {width} {height}"' in tag.group(0)
+    assert "width=" not in tag.group(0)
+    assert "height=" not in tag.group(0)
+
+
 def test_flyer_qr_is_https_behind_the_proxy(
     owner: Client, conference: Conference, settings: Any
 ) -> None:
