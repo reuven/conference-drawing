@@ -34,7 +34,7 @@ msgid "Leave this field empty"
 msgstr "נא להשאיר את השדה הזה ריק"
 
 msgid "You must be present to win a physical prize."
-msgstr "כדי לזכות בפרס פיזי צריך להיות נוכחים בהגרלה."
+msgstr "כדי לזכות בפרס פיזי צריך להיות נוכחים בדוכן בזמן ההגרלה."
 
 #, python-format
 msgid "%(rest)s and %(last)s"
@@ -42,7 +42,7 @@ msgstr "%(rest)s ו%(last)s"
 
 msgctxt "date format"
 msgid "D g:i A"
-msgstr "יום D H:i"
+msgstr "יום D ב־H:i"
 
 msgctxt "date format"
 msgid "g:i A"
@@ -83,7 +83,7 @@ msgid "%(name)s flyer"
 msgstr "עלון – %(name)s"
 
 msgid "Scan to enter to win a prize."
-msgstr "סרקו כדי להשתתף בהגרלה על פרס."
+msgstr "סרקו והירשמו להגרלה."
 
 #, python-format
 msgid "Picture of %(title)s"
@@ -163,7 +163,7 @@ msgstr "j בF Y"
 
 #, python-format
 msgid "Entries open on %(date)s. Come back then to enter the drawing."
-msgstr "ההרשמה תיפתח ב־%(date)s. חזרו אז כדי להשתתף בהגרלה."
+msgstr "ההרשמה תיפתח ב־%(date)s. חזרו לכאן באותו יום כדי להירשם להגרלה."
 
 #, python-format
 msgid "Run by %(owner)s."

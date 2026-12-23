@@ -26,7 +26,7 @@ THU_2PM = datetime.datetime(2026, 12, 24, 14, 0)
 
 @pytest.mark.parametrize(
     ("language", "expected"),
-    [("en", "Thu 2:00 PM"), ("he", "יום חמישי 14:00")],
+    [("en", "Thu 2:00 PM"), ("he", "יום חמישי ב־14:00")],
 )
 def test_format_time(language: str, expected: str) -> None:
     with translation.override(language):

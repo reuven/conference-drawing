@@ -76,7 +76,7 @@ def test_hebrew_flyer_prints_one_page(
 ) -> None:
     owner_desktop_page.goto(f"{live_server.url}/booth/hrus/flyer/")
     expect(
-        owner_desktop_page.get_by_text("סרקו כדי להשתתף בהגרלה על פרס.")
+        owner_desktop_page.get_by_text("סרקו והירשמו להגרלה.")
     ).to_be_visible()
     pdf = owner_desktop_page.pdf()
     assert pdf.startswith(b"%PDF")
