@@ -59,3 +59,60 @@ def test_placeholders_survive_translation() -> None:
     for _, msgid, msgstr in _po_entries():
         keys = sorted(re.findall(r"%\((\w+)\)", msgid))
         assert sorted(re.findall(r"%\((\w+)\)", msgstr)) == keys, msgid
+
+
+PLURAL = re.compile(
+    r'^msgid (?P<id>"(?:[^"\\]|\\.)*")\n'
+    r'^msgid_plural (?P<plural>"(?:[^"\\]|\\.)*")\n'
+    r'(?P<forms>(?:^msgstr\[\d\] "(?:[^"\\]|\\.)*"\n?)+)',
+    re.M,
+)
+FORM = re.compile(r'^msgstr\[(\d)\] ("(?:[^"\\]|\\.)*")', re.M)
+
+
+def _plural_entries() -> list[tuple[str, str, list[str]]]:
+    """(singular, plural, [form 0, form 1, form 2]) for each plural entry.
+
+    Hebrew has three forms: one, exactly two, and the rest.
+    """
+    text = (LOCALE / "django.po").read_text()
+    return [
+        (
+            _po_string(m["id"]),
+            _po_string(m["plural"]),
+            [_po_string(f[1]) for f in FORM.findall(m["forms"])],
+        )
+        for m in PLURAL.finditer(text)
+    ]
+
+
+def test_no_entry_is_fuzzy() -> None:
+    """makemessages marks guesses fuzzy, and compilemessages then leaves them
+    out of the .mo, so the page silently shows English."""
+    text = (LOCALE / "django.po").read_text()
+    assert "#, fuzzy" not in text
+    assert "#| " not in text
+
+
+def test_plural_entries_have_every_hebrew_form() -> None:
+    entries = _plural_entries()
+    assert len(entries) >= 5
+    for singular, _, forms in entries:
+        assert len(forms) == 3, singular
+        assert all(forms), singular
+
+
+def test_plural_entries_in_the_mo_match_the_po() -> None:
+    with (LOCALE / "django.mo").open("rb") as f:
+        catalog = gettext.GNUTranslations(f)
+    for singular, plural, forms in _plural_entries():
+        assert catalog.ngettext(singular, plural, 1) == forms[0], singular
+        assert catalog.ngettext(singular, plural, 2) == forms[1], singular
+        assert catalog.ngettext(singular, plural, 5) == forms[2], singular
+
+
+def test_plural_placeholders_survive_translation() -> None:
+    for singular, plural, forms in _plural_entries():
+        want = sorted(set(re.findall(r"%\((\w+)\)", singular + plural)))
+        for form in forms:
+            assert sorted(set(re.findall(r"%\((\w+)\)", form))) == want, singular

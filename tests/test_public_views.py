@@ -125,7 +125,7 @@ def test_thanks_page_repeats_must_be_present_line(
     html = client.get(reverse("thanks", args=[conference.slug])).content.decode()
     assert THANKS in html
     assert (
-        "Drawings at Tue 2:00 PM at Booth 12. "
+        "The drawing is at Tue 2:00 PM at Booth 12. "
         "You must be present to win a physical prize."
     ) in html
 
@@ -262,7 +262,7 @@ def test_before_start_shows_not_open_page(
         assert conference.name in body
         assert f"{opens:%B} {opens.day}, {opens.year}" in body
         assert "<form" not in body
-        assert "Prizes in the drawings" in body
+        assert "Prizes in the drawing" in body
     assert Entrant.objects.count() == 0
 
 

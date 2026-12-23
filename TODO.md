@@ -175,6 +175,15 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [ ] A Drip test send: win a digital prize in that drawing with your own email
 - [ ] Optional: switch Drip winner emails from `book_title` to `prize_title`
 
+## v0.6.1 — fixes from the hrus-2026 dry run (Wed 2026-12-23)
+
+- [x] Hebrew lists: "ויום חמישי", not "ו־יום חמישי"
+- [x] One drawing reads in the singular (schedule line, prizes heading, flyer)
+- [x] Catalog tests catch fuzzy entries and check plural forms
+- [x] Flyer QR code scales to its box instead of being cropped (phones couldn't scan it)
+- [x] Hebrew wording Reuven chose: flyer lead, opens-on page, presence line, times
+- [ ] Released and deployed
+
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
 - [ ] Brainstorm and design a setup page in the app's own style, outside the

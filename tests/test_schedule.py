@@ -26,7 +26,7 @@ THU_2PM = datetime.datetime(2026, 12, 24, 14, 0)
 
 @pytest.mark.parametrize(
     ("language", "expected"),
-    [("en", "Thu 2:00 PM"), ("he", "יום חמישי 14:00")],
+    [("en", "Thu 2:00 PM"), ("he", "יום חמישי ב־14:00")],
 )
 def test_format_time(language: str, expected: str) -> None:
     with translation.override(language):
@@ -59,6 +59,13 @@ def test_list_join_in_hebrew_keeps_every_part() -> None:
     assert joined.startswith("a, b ")
     assert joined.endswith("c")
     assert " and " not in joined
+
+
+def test_list_join_in_hebrew_attaches_vav_without_maqaf() -> None:
+    """Hebrew "and" is a prefix: "ויום חמישי", never "ו־יום חמישי"."""
+    with translation.override("he"):
+        joined = list_join(["יום חמישי 14:00", "יום חמישי 15:00"])
+    assert joined == "יום חמישי 14:00 ויום חמישי 15:00"
 
 
 @pytest.mark.django_db
