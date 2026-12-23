@@ -174,3 +174,12 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [ ] A test drawing, start to wrap-up
 - [ ] A Drip test send: win a digital prize in that drawing with your own email
 - [ ] Optional: switch Drip winner emails from `book_title` to `prize_title`
+
+## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
+
+- [ ] Brainstorm and design a setup page in the app's own style, outside the
+      Django admin, for people who install their own copy: first-time install
+      settings, then prize, conference and drawing in one guided path.
+      Reuven (2026-12-23): "we *must* have a nicer, easier-to-use setup page."
+      Prompted by hrus-2026 setup needing a screen-by-screen guide to four
+      admin screens. The admin stays for users, audit events and the outbox.
