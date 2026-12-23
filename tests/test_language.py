@@ -96,8 +96,8 @@ def test_errors_come_back_in_the_page_language(
         reverse("entry", args=["hrus"]), {"email": "ada@example.com"}
     )
     html = response.content.decode()
-    assert "יש להזין תוכן בשדה זה." in html  # Django's own Hebrew
-    assert "This field is required." not in html
+    assert "נא למלא שם." in html
+    assert "Please enter your name." not in html
 
 
 def test_privacy_link_keeps_the_language(client: Client, hebrew: Conference) -> None:

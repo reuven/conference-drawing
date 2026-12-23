@@ -14,7 +14,7 @@
 <p>{% translate "Enter to win a prize." %}</p>
 {% include "raffle/_schedule.html" %}
 {% include "raffle/_prizes.html" %}
-{# novalidate: browsers' own checks left people stuck. Firefox's bubble covers the checkbox's text and swallows taps on it. The server explains instead. #}
+{# novalidate: browsers' own checks left people stuck. Firefox's bubble hides the checkbox's text and swallows taps on it. The server explains instead. #}
 <form method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
