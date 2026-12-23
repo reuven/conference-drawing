@@ -219,7 +219,7 @@ def test_display_has_a_code_for_the_entry_page(
     factories.make_drawing(conf, scheduled_at=NOW + datetime.timedelta(days=3))
     html = _panel(client, conf)
     assert _code_for(conf) in html
-    assert "סרקו והירשמו להגרלה." in html
+    assert "סרקו והיכנסו להגרלה" in html
     assert f'<p class="short-url">testserver/c/{conf.slug}/</p>' in html
 
 

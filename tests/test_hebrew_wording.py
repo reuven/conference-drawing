@@ -28,7 +28,7 @@ def test_flyer_lead(client: Client) -> None:
         User.objects.create_user("owner", password="pw", is_superuser=True)
     )
     html = client.get(reverse("booth-flyer", args=[conference.slug])).content.decode()
-    assert '<p class="lead">סרקו והירשמו להגרלה.</p>' in html
+    assert '<p class="lead">סרקו והיכנסו להגרלה</p>' in html
 
 
 @pytest.mark.django_db
@@ -44,4 +44,11 @@ def test_must_be_present_says_where_and_when(client: Client) -> None:
     conference = _hebrew_conference()
     factories.make_prize_line(factories.make_drawing(conference))
     html = client.get(reverse("entry", args=[conference.slug])).content.decode()
-    assert "כדי לזכות צריך להיות נוכחים בדוכן בזמן ההגרלה." in html
+    assert " חובה להיות נוכחים בדוכן בזמן ההגרלה." in html
+
+
+@pytest.mark.django_db
+def test_entry_button_is_a_call_to_action(client: Client) -> None:
+    conference = _hebrew_conference()
+    html = client.get(reverse("entry", args=[conference.slug])).content.decode()
+    assert '<button type="submit">היכנסו להגרלה</button>' in html

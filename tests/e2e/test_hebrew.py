@@ -47,7 +47,7 @@ def test_attendee_enters_in_hebrew(
     phone_page.get_by_label("שם:").fill("דנה")
     phone_page.get_by_label("אימייל:").fill("dana@example.com")
     phone_page.get_by_label("מייל אחד ממני אחרי הכנס.").check()
-    phone_page.get_by_role("button", name="הרשמה להגרלה").click()
+    phone_page.get_by_role("button", name="היכנסו להגרלה").click()
     expect(
         phone_page.get_by_role("heading", name="תודה – נרשמתם להגרלה.")
     ).to_be_visible()
@@ -80,7 +80,7 @@ def test_hebrew_flyer_prints_one_page(
     owner_desktop_page: Page, live_server: Any, hebrew: Conference
 ) -> None:
     owner_desktop_page.goto(f"{live_server.url}/booth/hrus/flyer/")
-    expect(owner_desktop_page.get_by_text("סרקו והירשמו להגרלה.")).to_be_visible()
+    expect(owner_desktop_page.get_by_text("סרקו והיכנסו להגרלה")).to_be_visible()
     pdf = owner_desktop_page.pdf()
     assert pdf.startswith(b"%PDF")
     # Same page count as the English flyer test (see test_flows.py).
@@ -94,7 +94,7 @@ def test_forgetting_the_checkbox_is_explained_and_recoverable(
     phone_page.goto(f"{live_server.url}/c/hrus/")
     phone_page.get_by_label("שם:").fill("דנה")
     phone_page.get_by_label("אימייל:").fill("dana@example.com")
-    phone_page.get_by_role("button", name="הרשמה להגרלה").click()
+    phone_page.get_by_role("button", name="היכנסו להגרלה").click()
 
     summary = phone_page.get_by_role("alert")
     expect(summary).to_be_in_viewport()  # seen without scrolling
@@ -105,7 +105,7 @@ def test_forgetting_the_checkbox_is_explained_and_recoverable(
     # Tap the words, as people do, not the small square.
     phone_page.get_by_text("מייל אחד ממני אחרי הכנס.").click()
     expect(phone_page.get_by_role("checkbox")).to_be_checked()
-    phone_page.get_by_role("button", name="הרשמה להגרלה").click()
+    phone_page.get_by_role("button", name="היכנסו להגרלה").click()
     expect(
         phone_page.get_by_role("heading", name="תודה – נרשמתם להגרלה.")
     ).to_be_visible()

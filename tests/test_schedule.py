@@ -154,11 +154,11 @@ DIGITAL = PrizeLine.Kind.DIGITAL
         ([PHYSICAL, DIGITAL], "en", "You must be present to win a physical prize."),
         ([DIGITAL], "en", ""),
         ([], "en", ""),
-        ([PHYSICAL], "he", "כדי לזכות צריך להיות נוכחים בדוכן בזמן ההגרלה."),
+        ([PHYSICAL], "he", "חובה להיות נוכחים בדוכן בזמן ההגרלה."),
         (
             [PHYSICAL, DIGITAL],
             "he",
-            "כדי לזכות בפרס פיזי צריך להיות נוכחים בדוכן בזמן ההגרלה.",
+            "כדי לזכות בפרס פיזי חובה להיות נוכחים בדוכן בזמן ההגרלה.",
         ),
         ([DIGITAL], "he", ""),
     ],
