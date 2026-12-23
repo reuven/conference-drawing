@@ -52,3 +52,11 @@ def test_entry_button_is_a_call_to_action(client: Client) -> None:
     conference = _hebrew_conference()
     html = client.get(reverse("entry", args=[conference.slug])).content.decode()
     assert ">היכנסו להגרלה</button>" in html
+
+
+@pytest.mark.django_db
+def test_entry_hint_says_what_people_agree_to(client: Client) -> None:
+    """Not "tick the box": the mechanics matter less than the agreement."""
+    conference = _hebrew_conference()
+    html = client.get(reverse("entry", args=[conference.slug])).content.decode()
+    assert "כדי להיכנס להגרלה, מלאו שם ואימייל ואשרו קבלת מייל אחרי הכנס." in html

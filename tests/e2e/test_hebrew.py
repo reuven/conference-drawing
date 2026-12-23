@@ -98,7 +98,7 @@ def test_forgetting_the_checkbox_keeps_the_button_off(
     expect(button).to_be_disabled()
     expect(
         phone_page.get_by_text(
-            "כדי להיכנס להגרלה, מלאו שם וכתובת אימייל תקינה וסמנו את התיבה."
+            "כדי להיכנס להגרלה, מלאו שם ואימייל ואשרו קבלת מייל אחרי הכנס."
         )
     ).to_be_visible()
 
