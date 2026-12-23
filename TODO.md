@@ -188,7 +188,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 
 - [x] One prize title reads in the singular, however many copies
 - [x] Presence line says "physical" only when some prizes are digital
-- [ ] Released and deployed
+- [x] Released and deployed (2026-12-23, commit 2da0822)
 
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
