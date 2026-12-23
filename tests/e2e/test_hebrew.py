@@ -65,8 +65,8 @@ def test_attendee_switches_to_english_and_back(
     # An error keeps the visitor in the language they chose.
     phone_page.get_by_label("Name:").fill("Dana")
     phone_page.get_by_label("Email:").fill(
-        "a@localhost"
-    )  # the browser lets it through; we refuse it
+        "a@x.test"
+    )  # the page lets it through; the server refuses it
     phone_page.get_by_role("checkbox").check()
     phone_page.get_by_role("button", name="Enter the drawing").click()
     expect(
@@ -87,25 +87,25 @@ def test_hebrew_flyer_prints_one_page(
     assert len(re.findall(rb"/Type\s*/Page(?![s\w])", pdf)) == 1
 
 
-def test_forgetting_the_checkbox_is_explained_and_recoverable(
+def test_forgetting_the_checkbox_keeps_the_button_off(
     phone_page: Page, live_server: Any, hebrew: Conference
 ) -> None:
-    """The dead end of 2026-12-23: submit unticked, then tick, then submit."""
+    """The dead end of 2026-12-23: the button waits, and says what it waits for."""
     phone_page.goto(f"{live_server.url}/c/hrus/")
     phone_page.get_by_label("שם:").fill("דנה")
     phone_page.get_by_label("אימייל:").fill("dana@example.com")
-    phone_page.get_by_role("button", name="היכנסו להגרלה").click()
-
-    summary = phone_page.get_by_role("alert")
-    expect(summary).to_be_in_viewport()  # seen without scrolling
-    assert not Entrant.objects.exists()
-    summary.get_by_role("link").click()
-    expect(phone_page.get_by_role("checkbox")).to_be_in_viewport()
+    button = phone_page.get_by_role("button", name="היכנסו להגרלה")
+    expect(button).to_be_disabled()
+    expect(
+        phone_page.get_by_text(
+            "כדי להיכנס להגרלה, מלאו שם וכתובת אימייל תקינה וסמנו את התיבה."
+        )
+    ).to_be_visible()
 
     # Tap the words, as people do, not the small square.
     phone_page.get_by_text("מייל אחד ממני אחרי הכנס.").click()
     expect(phone_page.get_by_role("checkbox")).to_be_checked()
-    phone_page.get_by_role("button", name="היכנסו להגרלה").click()
+    button.click()
     expect(
         phone_page.get_by_role("heading", name="תודה – נרשמתם להגרלה.")
     ).to_be_visible()

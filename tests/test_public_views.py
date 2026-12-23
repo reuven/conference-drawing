@@ -77,7 +77,11 @@ def test_entry_page_renders_form(client: Client, conference: Conference) -> None
     assert 'name="newsletter_optin"' in html
     assert "checked" not in html
     assert "style=" not in html
-    assert "<script" not in html
+    # One script, from a file: the CSP allows nothing inline.
+    assert html.count("<script") == 1
+    assert '<script src="/static/raffle/entry-form.js" defer></script>' in html
+    # The button arrives working, for a browser that never runs the script.
+    assert "disabled" not in html
     assert response["Cache-Control"] == "private, no-store"
     assert "default-src 'self'" in response["Content-Security-Policy"]
 

@@ -1,6 +1,7 @@
 {% extends "raffle/base.html" %}
-{% load i18n %}
+{% load static i18n %}
 {% block title %}{% blocktranslate with name=conference.name %}{{ name }} prize drawing{% endblocktranslate %}{% endblock %}
+{% block scripts %}<script src="{% static 'raffle/entry-form.js' %}" defer></script>{% endblock %}
 {% block content %}
 {% if form.errors %}
 <div class="problems" role="alert">
@@ -15,7 +16,7 @@
 {% include "raffle/_schedule.html" %}
 {% include "raffle/_prizes.html" %}
 {# novalidate: browsers' own checks left people stuck. Firefox's bubble hides the checkbox's text and swallows taps on it. The server explains instead. #}
-<form method="post" novalidate>
+<form method="post" novalidate data-entry>
   {% csrf_token %}
   {{ form.non_field_errors }}
   <div class="field">
@@ -58,7 +59,8 @@
     {{ form.leave_blank.label_tag }}
     {{ form.leave_blank }}
   </div>
-  <button type="submit">{% translate "Enter the drawing" %}</button>
+  <button type="submit" aria-describedby="entry-hint">{% translate "Enter the drawing" %}</button>
+  <p id="entry-hint" class="note" hidden>{% translate "To enter, fill in your name and a valid email address, and tick the box." %}</p>
 </form>
 <p class="note"><a href="{% url 'privacy' %}?lang={{ LANG }}">{% translate "How we use your details" %}</a></p>
 {% endblock %}
