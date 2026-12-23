@@ -4,9 +4,14 @@ import re
 from typing import Any
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
-from conference_drawing.raffle.models import Conference, Entrant
+from conference_drawing.raffle.models import (
+    Conference,
+    Entrant,
+    InstallSettings,
+    Prize,
+)
 from tests import factories
 
 pytestmark = pytest.mark.e2e
@@ -105,3 +110,34 @@ def test_forgetting_the_checkbox_is_explained_and_recoverable(
         phone_page.get_by_role("heading", name="תודה – נרשמתם להגרלה.")
     ).to_be_visible()
     assert Entrant.objects.get().email == "dana@example.com"
+
+
+@pytest.mark.parametrize("paper", ["A4", "Letter"])
+def test_flyer_with_a_logo_and_a_cover_prints_one_page(
+    owner_desktop_page: Page, live_server: Any, transactional_db: None, paper: str
+) -> None:
+    """The hrus-2026 flyer: a logo, a book cover, and a long address."""
+    page = owner_desktop_page
+    conf = factories.make_conference(slug="hrus-2026-long-name", language="he")
+    prize = factories.make_prize(title="AI-Assisted Python for Nonprogrammers")
+    Prize.objects.filter(pk=prize.pk).update(image="after/cover.png")
+    factories.make_prize_line(factories.make_drawing(conf), prize=prize, quantity=10)
+    install = InstallSettings.get()
+    InstallSettings.objects.filter(pk=install.pk).update(after_logo="after/logo.png")
+    sizes = {
+        "logo.png": 'width="4109" height="1576"',
+        "cover.png": 'width="800" height="1050"',
+    }
+
+    def picture(route: Route) -> None:
+        size = sizes[route.request.url.rsplit("/", 1)[-1]]
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" {size}/>'
+        route.fulfill(body=svg, content_type="image/svg+xml")
+
+    page.route("**/media/after/*.png", picture)
+    page.goto(f"{live_server.url}/booth/{conf.slug}/flyer/")
+    logo = page.locator("img.logo").bounding_box()
+    assert logo is not None
+    assert logo["width"] / logo["height"] == pytest.approx(4109 / 1576, rel=0.02)
+    pdf = page.pdf(format=paper, prefer_css_page_size=True)
+    assert len(re.findall(rb"/Type\s*/Page(?![s\w])", pdf)) == 1

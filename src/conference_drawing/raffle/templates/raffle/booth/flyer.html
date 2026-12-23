@@ -4,6 +4,7 @@
 {% block scripts %}<link rel="stylesheet" href="{% static 'raffle/print.css' %}">{% endblock %}
 {% block body_attrs %} class="flyer"{% endblock %}
 {% block content %}
+{% if logo_url %}<img class="logo" src="{{ logo_url }}" alt="{{ install.owner_name }}">{% endif %}
 <h1>{{ conference.name }}</h1>
 <p class="lead">{% translate "Scan to enter to win a prize." %}</p>
 <div class="qr">{{ qr_svg|safe }}</div>

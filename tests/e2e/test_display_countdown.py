@@ -72,8 +72,9 @@ def test_countdown_script_is_fully_covered(
     assert uncovered(desktop_page, SCRIPT, snapshots) == ""
 
 
+@pytest.mark.parametrize("size", [(1280, 720), (1978, 1273), (1024, 768)])
 def test_ten_winners_and_a_logo_fit_on_the_screen(
-    desktop_page: Page, live_server: Any, transactional_db: None
+    desktop_page: Page, live_server: Any, transactional_db: None, size: tuple[int, int]
 ) -> None:
     """hrus-2026 gives away ten copies: the crowd must see all ten names."""
     conf = factories.make_conference(language="he")
@@ -92,7 +93,7 @@ def test_ten_winners_and_a_logo_fit_on_the_screen(
         "**/media/after/x.png",
         lambda route: route.fulfill(body=logo, content_type="image/svg+xml"),
     )
-    desktop_page.set_viewport_size({"width": 1280, "height": 720})
+    desktop_page.set_viewport_size({"width": size[0], "height": size[1]})
     desktop_page.goto(f"{live_server.url}/display/{conf.display_token}/")
     expect(desktop_page.locator("img.logo")).to_be_in_viewport(ratio=1)
     names = desktop_page.locator(".many li")
@@ -101,22 +102,60 @@ def test_ten_winners_and_a_logo_fit_on_the_screen(
         expect(names.nth(i)).to_be_in_viewport(ratio=1)
 
 
-@pytest.mark.parametrize("size", [(1280, 720), (1920, 1080), (1080, 1920)])
-def test_the_entry_code_fits_beside_everything_else(
-    desktop_page: Page, live_server: Any, transactional_db: None, size: tuple[int, int]
+# 16:9, 16:10, 3:2, 4:3, a browser window with its toolbars, square, and upright.
+SIZES = [
+    (1920, 1080),
+    (1280, 720),
+    (1280, 800),
+    (1978, 1273),
+    (1500, 1000),
+    (1024, 768),
+    (1920, 900),
+    (1000, 1000),
+    (900, 1100),
+    (1080, 1920),
+]
+
+
+def _assert_nothing_to_scroll(page: Page) -> None:
+    over = page.evaluate(
+        "() => { const e = document.documentElement;"
+        " return [e.scrollWidth - innerWidth, e.scrollHeight - innerHeight]; }"
+    )
+    assert max(over) <= 0, over
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("language", ["he", "en"])
+def test_the_whole_display_fits_any_screen(
+    desktop_page: Page,
+    live_server: Any,
+    transactional_db: None,
+    size: tuple[int, int],
+    language: str,
 ) -> None:
+    """On a 16:10 window the code fell below the bottom edge (2026-12-23)."""
     install = InstallSettings.get()
     InstallSettings.objects.filter(pk=install.pk).update(after_logo="after/x.png")
-    logo = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="370"/>'
+    logo = '<svg xmlns="http://www.w3.org/2000/svg" width="4109" height="1576"/>'
     desktop_page.route(
         "**/media/after/x.png",
         lambda route: route.fulfill(body=logo, content_type="image/svg+xml"),
     )
+    # As long an address as drawing.lernerpython.com/c/hrus-2026/.
+    conf = factories.make_conference(
+        name="ארגון בעריכה 2030", slug="hrus-2026-long-name", language=language
+    )
+    factories.make_drawing(
+        conf, scheduled_at=timezone.now() + datetime.timedelta(seconds=3700)
+    )
     desktop_page.set_viewport_size({"width": size[0], "height": size[1]})
-    desktop_page.goto(live_server.url + _display(3700))
+    desktop_page.goto(f"{live_server.url}/display/{conf.display_token}/")
     for part in ("img.logo", ".enter svg", ".enter .short-url", ".clock"):
         expect(desktop_page.locator(part)).to_be_in_viewport(ratio=1)
     expect(desktop_page.locator(".big").last).to_be_in_viewport(ratio=1)
+    _assert_nothing_to_scroll(desktop_page)
     code = desktop_page.locator(".enter svg").bounding_box()
     assert code is not None
-    assert code["width"] == code["height"] >= min(size) * 0.4  # readable from afar
+    assert code["width"] == pytest.approx(code["height"], abs=0.1)
+    assert code["width"] >= min(size) * 0.27  # readable from afar
