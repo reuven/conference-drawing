@@ -184,6 +184,12 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Hebrew wording Reuven chose: flyer lead, opens-on page, presence line, times
 - [x] Released and deployed (2026-12-23, commit 4f6d64a)
 
+## v0.6.2 — flyer wording for one physical prize (Wed 2026-12-23)
+
+- [x] One prize title reads in the singular, however many copies
+- [x] Presence line says "physical" only when some prizes are digital
+- [ ] Released and deployed
+
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
 - [ ] Brainstorm and design a setup page in the app's own style, outside the
