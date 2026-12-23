@@ -50,13 +50,27 @@ class EntryForm(forms.Form):
     so the page can never be used to learn who has entered.
     """
 
-    name = forms.CharField(label=gettext_lazy("Name"), max_length=200)
+    # The template turns browser validation off (`novalidate`), so these are the
+    # words people read when they leave something out.
+    name = forms.CharField(
+        label=gettext_lazy("Name"),
+        max_length=200,
+        error_messages={"required": gettext_lazy("Please enter your name.")},
+    )
     email = forms.EmailField(
         label=gettext_lazy("Email"),
         max_length=254,
-        error_messages={"invalid": gettext_lazy("Please enter a valid email address.")},
+        error_messages={
+            "required": gettext_lazy("Please enter your email address."),
+            "invalid": gettext_lazy("Please enter a valid email address."),
+        },
     )
-    followup_ack = forms.BooleanField(required=True)
+    followup_ack = forms.BooleanField(
+        required=True,
+        error_messages={
+            "required": gettext_lazy("To enter the drawing, please tick this box.")
+        },
+    )
     newsletter_optin = forms.BooleanField(required=False, initial=False)
     # Honeypot: hidden from people by CSS, irresistible to form-filling bots.
     # Not named like anything browser autofill fills (website, url, company),
