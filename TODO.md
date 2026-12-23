@@ -207,7 +207,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Released and deployed as v0.6.5 (2026-12-23, commit 7426a8b)
 - [x] Fable audit: the display recovers from a swallowed request; a double tap
       on Claimed or Not here counts once
-- [ ] Released and deployed as v0.6.6
+- [x] Released and deployed as v0.6.6 (2026-12-23, commit 44c577b)
 
 ### After the conference (Fable audit, 2026-12-23)
 
