@@ -197,3 +197,10 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [ ] Every drawing time shows its time zone, and "Now" gives the time in the
       conference's zone: in the Drawing admin, "Now" filled in 10:44 (the
       server's UTC) when it was 12:44 in Jerusalem (Reuven, 2026-12-23).
+
+## Open-source release
+
+- [ ] Translations into Spanish, French and German, alongside English and
+      Hebrew (Reuven, 2026-12-23). Each needs a full catalog (singular and
+      plural forms included), a switch entry, and a native speaker's review:
+      the Hebrew first draft read stiffly until Reuven reworded it.
