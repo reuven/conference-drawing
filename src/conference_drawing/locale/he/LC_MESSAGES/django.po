@@ -37,7 +37,7 @@ msgid "Please enter a valid email address."
 msgstr "נא להזין כתובת אימייל תקינה."
 
 msgid "To enter the drawing, please tick this box."
-msgstr "כדי להירשם להגרלה צריך לסמן את התיבה הזו."
+msgstr "כדי להיכנס להגרלה צריך לאשר קבלת מייל אחרי הכנס."
 
 msgid "Leave this field empty"
 msgstr "נא להשאיר את השדה הזה ריק"
@@ -168,7 +168,7 @@ msgid "Enter the drawing"
 msgstr "היכנסו להגרלה"
 
 msgid "To enter, fill in your name and a valid email address, and tick the box."
-msgstr "כדי להיכנס להגרלה, מלאו שם וכתובת אימייל תקינה וסמנו את התיבה."
+msgstr "כדי להיכנס להגרלה, מלאו שם ואימייל ואשרו קבלת מייל אחרי הכנס."
 
 msgid "How we use your details"
 msgstr "איך אנחנו משתמשים בפרטים שלכם"
