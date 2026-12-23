@@ -34,7 +34,7 @@ NOT_YET = {"en": "You're not entered yet", "he": "עדיין לא נרשמתם"}
 def test_the_browser_never_blocks_the_form(client: Client) -> None:
     conference = factories.make_conference()
     html = client.get(reverse("entry", args=[conference.slug])).content.decode()
-    assert '<form method="post" novalidate>' in html
+    assert '<form method="post" novalidate data-entry>' in html
     assert 'class="problems"' not in html
 
 
