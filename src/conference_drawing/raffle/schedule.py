@@ -64,7 +64,11 @@ def prizes_in(drawings: QuerySet[Drawing]) -> list[Prize]:
 
 
 def schedule_context(conference: Conference) -> dict[str, object]:
-    """Drawing times (in the conference's zone) and prizes for entry/thanks pages."""
+    """Drawing times (in the conference's zone) and prizes for entry/thanks pages.
+
+    `drawing_count` lets the templates say "The drawing is at" for one drawing
+    and "Drawings at" for more.
+    """
     drawings = upcoming_drawings(conference)
     times = [
         format_time(to_local(when, conference.time_zone))
@@ -73,6 +77,7 @@ def schedule_context(conference: Conference) -> dict[str, object]:
     return {
         "conference": conference,
         "drawing_times": list_join(times),
+        "drawing_count": len(times),
         "prizes": prizes_in(drawings),
         "must_be_present": must_be_present(),
     }

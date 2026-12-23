@@ -1,6 +1,6 @@
 {% load i18n %}
 {% if prizes %}
-<h2>{% translate "Prizes in the drawings" %}</h2>
+<h2>{% blocktranslate count n=drawing_count %}Prizes in the drawing{% plural %}Prizes in the drawings{% endblocktranslate %}</h2>
 <ul>
   {% for prize in prizes %}<li>{{ prize.title }}</li>{% endfor %}
 </ul>
