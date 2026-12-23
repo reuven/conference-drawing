@@ -219,6 +219,10 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [ ] Archive a conference: hide it from the booth list and keep its history.
       Today a wrapped-up conference stays listed, and the admin won't delete
       one whose drawing has run (Reuven, 2026-12-23, about hrus-2026-test).
+- [ ] Logo upload: preview the chosen image before saving, on white and on
+      black, with its size and a warning when it is too small for the big
+      screen; show the saved logo too, not just its file name (Reuven,
+      2026-12-23: the first upload was 100 x 46 pixels and nothing said so).
 
 ## Open-source release
 
