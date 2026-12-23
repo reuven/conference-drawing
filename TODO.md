@@ -246,6 +246,9 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
       black, with its size and a warning when it is too small for the big
       screen; show the saved logo too, not just its file name (Reuven,
       2026-12-23: the first upload was 100 x 46 pixels and nothing said so).
+- [ ] After a conference: warn when a redirect URL is filled in but the mode
+      won't use it ("Show a page", or inheriting a site mode that shows one)
+      (Reuven, 2026-12-23: hrus-2026 had the URL saved and no redirect).
 
 ## Open-source release
 
