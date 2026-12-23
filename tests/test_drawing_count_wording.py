@@ -4,7 +4,8 @@ hrus-2026 has a single drawing, and its pages said "Drawings at Thu 3:00 PM"
 and "הגרלות: …". Each wording is pinned for one and two drawings, in English
 and Hebrew, on the entry page (schedule line, prizes heading) and the flyer
 (schedule heading). Hebrew has a separate form for exactly two, so two
-drawings checks that form too.
+drawings checks that form too. The prizes heading also counts prize titles
+(not copies), so one book given away ten times reads "הפרס בהגרלה".
 """
 
 import datetime
@@ -21,15 +22,24 @@ from tests import factories
 SOON = timezone.now() + datetime.timedelta(hours=2)
 
 
-def _conference(language: str, drawings: int, booth: str = "") -> Conference:
+def _conference(
+    language: str, drawings: int, booth: str = "", prizes: int = 1
+) -> Conference:
+    """`drawings` drawings, sharing `prizes` different prizes between them.
+
+    Each drawing gets a line for every prize, ten copies each, so the count
+    of copies never decides the wording: only the count of titles does.
+    """
     conference = factories.make_conference(
         time_zone="UTC", language=language, booth_location=booth
     )
+    titles = [factories.make_prize() for _ in range(prizes)]
     for n in range(drawings):
         drawing = factories.make_drawing(
             conference, scheduled_at=SOON + datetime.timedelta(hours=n)
         )
-        factories.make_prize_line(drawing)
+        for prize in titles:
+            factories.make_prize_line(drawing, prize=prize, quantity=10)
     return conference
 
 
@@ -68,18 +78,25 @@ def test_schedule_line_follows_the_drawing_count(
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    ("language", "drawings", "expected"),
+    ("language", "prizes", "drawings", "expected"),
     [
-        ("en", 1, "<h2>Prizes in the drawing</h2>"),
-        ("en", 2, "<h2>Prizes in the drawings</h2>"),
-        ("he", 1, "<h2>הפרסים בהגרלה</h2>"),
-        ("he", 2, "<h2>הפרסים בהגרלות</h2>"),
+        ("en", 1, 1, "<h2>Prize in the drawing</h2>"),
+        ("en", 1, 2, "<h2>Prize in the drawings</h2>"),
+        ("en", 2, 1, "<h2>Prizes in the drawing</h2>"),
+        ("en", 2, 2, "<h2>Prizes in the drawings</h2>"),
+        ("he", 1, 1, "<h2>הפרס בהגרלה</h2>"),
+        ("he", 1, 2, "<h2>הפרס בהגרלות</h2>"),
+        ("he", 2, 1, "<h2>הפרסים בהגרלה</h2>"),
+        ("he", 2, 2, "<h2>הפרסים בהגרלות</h2>"),
     ],
 )
-def test_prizes_heading_follows_the_drawing_count(
-    client: Client, language: str, drawings: int, expected: str
+def test_prizes_heading_follows_the_prize_and_drawing_counts(
+    client: Client, language: str, prizes: int, drawings: int, expected: str
 ) -> None:
-    assert expected in _entry(client, _conference(language, drawings))
+    """Ten copies of one book is one prize: "הפרס", not "הפרסים"."""
+    conference = _conference(language, drawings, prizes=prizes)
+    assert expected in _entry(client, conference)
+    assert expected in _flyer(client, conference)
 
 
 @pytest.mark.django_db
@@ -99,8 +116,4 @@ def test_prizes_heading_follows_the_drawing_count(
 def test_flyer_schedule_heading_follows_the_drawing_count(
     client: Client, language: str, drawings: int, booth: str, expected: str
 ) -> None:
-    html = _flyer(client, _conference(language, drawings, booth))
-    assert expected in html
-    assert ("<h2>Prizes in the drawing</h2>" in html) == (
-        language == "en" and drawings == 1
-    )
+    assert expected in _flyer(client, _conference(language, drawings, booth))

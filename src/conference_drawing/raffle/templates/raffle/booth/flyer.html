@@ -9,7 +9,7 @@
 <div class="qr">{{ qr_svg|safe }}</div>
 <p class="short-url">{{ short_url }}</p>
 {% if prizes %}
-<h2>{% blocktranslate count n=drawing_count %}Prizes in the drawing{% plural %}Prizes in the drawings{% endblocktranslate %}</h2>
+<h2>{% if prizes|length == 1 %}{% blocktranslate count n=drawing_count %}Prize in the drawing{% plural %}Prize in the drawings{% endblocktranslate %}{% else %}{% blocktranslate count n=drawing_count %}Prizes in the drawing{% plural %}Prizes in the drawings{% endblocktranslate %}{% endif %}</h2>
 <ul class="prizes">
   {% for prize in prizes %}
   <li>
@@ -25,5 +25,5 @@
   {% for day, times in days %}<li><strong>{{ day }}</strong>: {{ times|join:", " }}</li>{% endfor %}
 </ul>
 {% endif %}
-<p class="rule">{{ must_be_present }}</p>
+{% if must_be_present %}<p class="rule">{{ must_be_present }}</p>{% endif %}
 {% endblock %}

@@ -169,9 +169,26 @@ def test_flyer_omits_finished_drawings(
     assert "2:00 PM" not in html
 
 
-def test_flyer_has_must_be_present_line(owner: Client, conference: Conference) -> None:
+def test_flyer_has_must_be_present_line(
+    owner: Client,
+    conference: Conference,
+    drawing_factory: Callable[..., Drawing],
+    prize_line_factory: Callable[..., PrizeLine],
+) -> None:
+    prize_line_factory(drawing_factory(conference))
     html = _flyer(owner, conference)
-    assert "You must be present to win a physical prize." in html
+    assert '<p class="rule">You must be present to win.</p>' in html
+
+
+def test_flyer_without_physical_prizes_has_no_presence_line(
+    owner: Client,
+    conference: Conference,
+    drawing_factory: Callable[..., Drawing],
+    prize_line_factory: Callable[..., PrizeLine],
+) -> None:
+    prize_line_factory(drawing_factory(conference), kind=PrizeLine.Kind.DIGITAL)
+    html = _flyer(owner, conference)
+    assert 'class="rule"' not in html
 
 
 def test_conference_page_links_to_flyer(owner: Client, conference: Conference) -> None:

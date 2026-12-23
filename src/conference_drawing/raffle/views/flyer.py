@@ -47,6 +47,6 @@ def _render_flyer(
             "prizes": prizes_in(drawings),
             "drawing_count": drawings.count(),
             "days": days(conference),
-            "must_be_present": must_be_present(),
+            "must_be_present": must_be_present(drawings),
         },
     )

@@ -126,8 +126,10 @@ it one or more **prize lines**, each a prize, a quantity, and a kind:
 
 On the conference's admin page, open **Printable flyer (QR code)**, then
 print it or save it as a PDF from the browser. It shows the QR code, a short
-address for typing by hand, the prizes, the drawing times, and "You must be
-present to win a physical prize," in the conference's language.
+address for typing by hand, the prizes, the drawing times, and who must be
+present, in the conference's language: "You must be present to win" when
+every prize is physical, "You must be present to win a physical prize" when
+some are digital, and no line at all when every prize is digital.
 
 ### 5. The booth display (optional)
 
