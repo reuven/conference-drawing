@@ -269,6 +269,16 @@ Before the repository goes public (agreed with Reuven, 2026-12-23):
 
 After the launch, or whenever ready:
 
+- [ ] Email systems besides Drip (Reuven, 2026-12-23). Design first: one
+      small provider interface behind the existing outbox (who entered, who
+      won, newsletter consent), with Drip as its first user. Then:
+      - Kit (formerly ConvertKit): Reuven's first choice
+      - Mailchimp: suggested, the one most organizers will already have
+      - a signed webhook: suggested, reaches Zapier, Make, n8n and home-grown
+        systems without an integration for each
+      - later, on request: MailerLite, Brevo, Buttondown, ActiveCampaign
+      Check each one's current API, consent rules and tag support when
+      designing. CSV export stays the route for everyone else.
 - [ ] Translations into Spanish, French and German, alongside English and
       Hebrew (Reuven, 2026-12-23). Each needs a full catalog (singular and
       plural forms included), a switch entry, and a native speaker's review:
