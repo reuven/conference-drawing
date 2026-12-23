@@ -1,6 +1,5 @@
 """The printable booth flyer: QR code to the entry page, prizes, schedule, rule."""
 
-import segno
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
@@ -10,6 +9,7 @@ from django.views.decorators.http import require_GET
 
 from ..access import conference_or_404
 from ..models import Conference
+from ..qr import qr_svg
 from ..schedule import days, must_be_present, prizes_in, upcoming_drawings
 
 
@@ -33,16 +33,13 @@ def _render_flyer(
 ) -> HttpResponse:
     """The flyer itself; attendees read it, so it is in the conference's language."""
     entry_url = request.build_absolute_uri(reverse("entry", args=[slug]))
-    # A viewBox, not a fixed size, so print.css scales the whole code, quiet
-    # zone included; a fixed 410px code in a 3.4in box was cropped.
-    qr = segno.make(entry_url, error="m").svg_inline(omitsize=True)
     drawings = upcoming_drawings(conference)
     return render(
         request,
         "raffle/booth/flyer.html",
         {
             "conference": conference,
-            "qr_svg": qr,
+            "qr_svg": qr_svg(entry_url),
             "short_url": entry_url.split("://", 1)[-1],
             "prizes": prizes_in(drawings),
             "drawing_count": drawings.count(),
