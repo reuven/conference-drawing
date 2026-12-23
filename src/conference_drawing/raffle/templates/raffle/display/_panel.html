@@ -1,10 +1,10 @@
 {% load i18n %}
 {% if mode == "winners" %}
-<h1>{% if is_open %}{% translate "Drawing now" %}{% else %}{% translate "Winners" %}{% endif %}</h1>
+<h1>{% if is_open %}{% translate "Drawing now" %}{% else %}{% blocktranslate count n=winner_count %}Winner{% plural %}Winners{% endblocktranslate %}{% endif %}</h1>
 {% for line in lines %}
 <section class="prize">
   <h2>{{ line.title }}</h2>
-  <ul>
+  <ul{% if line.names|length > 5 %} class="many"{% endif %}>
     {% for name in line.names %}<li>{{ name }}</li>{% empty %}<li class="none">{% translate "No winner yet" %}</li>{% endfor %}
   </ul>
 </section>
@@ -14,6 +14,7 @@
 {% if next_label %}
 <p class="label">{% translate "Next drawing" %}</p>
 <p class="big">{{ next_label }}</p>
+{% if countdown %}<p class="countdown" data-starts-at="{{ countdown.starts_at }}"><span class="left"{% if countdown.soon %} hidden{% endif %}>{% blocktranslate with clock=countdown.clock %}in <bdi class="clock">{{ clock }}</bdi>{% endblocktranslate %}</span><span class="soon"{% if not countdown.soon %} hidden{% endif %}>{% translate "Starting any moment" %}</span></p>{% endif %}
 {% else %}
 <p class="label">{% translate "No drawings scheduled" %}</p>
 {% endif %}

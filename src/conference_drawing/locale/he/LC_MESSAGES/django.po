@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: conference-drawing\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:45+0000\n"
+"POT-Creation-Date: 2026-12-23 11:58+0000\n"
 "PO-Revision-Date: 2026-12-22 23:45+0200\n"
 "Last-Translator: conference-drawing\n"
 "Language-Team: Hebrew\n"
@@ -129,14 +129,24 @@ msgstr "ההרשמה להגרלה בכנס הזה נסגרה."
 msgid "Drawing now"
 msgstr "מגרילים עכשיו"
 
-msgid "Winners"
-msgstr "הזוכים"
+msgid "Winner"
+msgid_plural "Winners"
+msgstr[0] "הזוכה"
+msgstr[1] "הזוכים"
+msgstr[2] "הזוכים"
 
 msgid "No winner yet"
 msgstr "עדיין אין זוכה"
 
 msgid "Next drawing"
 msgstr "ההגרלה הבאה"
+
+#, python-format
+msgid "in <bdi class=\"clock\">%(clock)s</bdi>"
+msgstr "בעוד <bdi class=\"clock\">%(clock)s</bdi>"
+
+msgid "Starting any moment"
+msgstr "מיד מתחילים"
 
 msgid "No drawings scheduled"
 msgstr "אין הגרלות מתוכננות"

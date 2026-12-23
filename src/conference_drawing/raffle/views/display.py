@@ -9,14 +9,24 @@ path Django logs for a 404 or 500 here has its token replaced by REDACTED
 """
 
 import datetime
+import math
 import secrets
+from typing import TypedDict
 
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils import timezone, translation
 from django.views.decorators.http import require_GET
 
-from ..models import Conference, Drawing, Entrant, Pick, PrizeLine
+from ..after import resolve_after
+from ..models import (
+    Conference,
+    Drawing,
+    Entrant,
+    InstallSettings,
+    Pick,
+    PrizeLine,
+)
 from ..schedule import format_time
 from ..timezones import to_local
 
@@ -27,6 +37,25 @@ _SHOWN = (Pick.Status.PENDING, Pick.Status.CLAIMED, Pick.Status.DIGITAL)
 def _now() -> datetime.datetime:
     """The clock; tests patch this so nothing mixes a fixed time with the real one."""
     return timezone.now()
+
+
+COUNTDOWN_FROM = datetime.timedelta(hours=24)
+SOON_FOR = datetime.timedelta(hours=1)
+
+
+class WinnerLine(TypedDict):
+    """One prize and the names to show under it."""
+
+    title: str
+    names: list[str]
+
+
+class Countdown(TypedDict):
+    """What the countdown line needs; `starts_at` is whole seconds since 1970."""
+
+    starts_at: str
+    clock: str
+    soon: bool
 
 
 def _conference_for(token: str) -> Conference:
@@ -40,7 +69,7 @@ def _conference_for(token: str) -> Conference:
     return found
 
 
-def _winners(drawing: Drawing) -> list[dict[str, object]]:
+def _winners(drawing: Drawing) -> list[WinnerLine]:
     picks = (
         Pick.objects.filter(prize_line__drawing=drawing, status__in=_SHOWN)
         .select_related("entrant")
@@ -56,6 +85,27 @@ def _winners(drawing: Drawing) -> list[dict[str, object]]:
     ]
 
 
+def _countdown(
+    starts_at: datetime.datetime, now: datetime.datetime
+) -> Countdown | None:
+    """The countdown line, or None when it would say nothing useful.
+
+    More than a day away the date is enough; more than an hour late, "starting
+    any moment" is no longer true.
+    """
+    left = starts_at - now
+    if not -SOON_FOR <= left <= COUNTDOWN_FROM:
+        return None
+    seconds = max(0, math.ceil(left.total_seconds()))
+    minutes, secs = divmod(seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    return {
+        "starts_at": str(math.floor(starts_at.timestamp())),
+        "clock": f"{hours}:{minutes:02}:{secs:02}",
+        "soon": seconds == 0,
+    }
+
+
 def _context(conf: Conference, token: str) -> dict[str, object]:
     now = _now()
     drawings = Drawing.objects.filter(conference=conf)
@@ -69,11 +119,13 @@ def _context(conf: Conference, token: str) -> dict[str, object]:
         )
     context: dict[str, object] = {"conference": conf, "token": token}
     if shown is not None:
+        lines = _winners(shown)
         return {
             **context,
             "mode": "winners",
             "is_open": is_open,
-            "lines": _winners(shown),
+            "lines": lines,
+            "winner_count": sum(len(line["names"]) for line in lines),
         }
     upcoming = (
         drawings.filter(status=Drawing.Status.SCHEDULED)
@@ -81,12 +133,15 @@ def _context(conf: Conference, token: str) -> dict[str, object]:
         .first()
     )
     label = ""
+    countdown = None
     if upcoming is not None:
         label = format_time(to_local(upcoming.scheduled_at, conf.time_zone))
+        countdown = _countdown(upcoming.scheduled_at, now)
     return {
         **context,
         "mode": "idle",
         "next_label": label,
+        "countdown": countdown,
         "entry_count": Entrant.objects.filter(conference=conf).count(),
     }
 
@@ -96,7 +151,13 @@ def display(request: HttpRequest, token: str) -> HttpResponse:
     """Full-screen page that then keeps itself current via the panel."""
     conf = _conference_for(token)
     with translation.override(conf.language):
-        return render(request, "raffle/display/display.html", _context(conf, token))
+        install = InstallSettings.get()
+        context = {
+            **_context(conf, token),
+            "install": install,
+            "logo_url": resolve_after(install, conf).logo_url,
+        }
+        return render(request, "raffle/display/display.html", context)
 
 
 @require_GET
