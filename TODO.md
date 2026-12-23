@@ -204,7 +204,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Released and deployed as v0.6.4 (2026-12-23, commit 0a58238)
 - [x] Booth display fits any screen shape (the QR code fell off a 16:10 window)
 - [x] Flyer: the logo, and A4 or US Letter as the printer has it
-- [ ] Released and deployed as v0.6.5
+- [x] Released and deployed as v0.6.5 (2026-12-23, commit 7426a8b)
 
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
