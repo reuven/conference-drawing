@@ -57,6 +57,7 @@ from ..models import (
     Pick,
     PrizeLine,
 )
+from ..qr import qr_svg
 from ..timezones import to_local
 from ..wrapup import counts, wrap_up
 
@@ -334,6 +335,7 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
             "conference": conf,
             "is_owner": owner,
             "drawings": drawings,
+            "page_qr": qr_svg(request.build_absolute_uri(request.path)),
             "drip_on": drip_on,
             "drip_pending": pending_count(conf) if drip_on else 0,
             "drip_failed": failed_count(conf) if drip_on else 0,

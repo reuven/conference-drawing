@@ -93,9 +93,9 @@ def test_an_error_in_a_collapsed_section_is_shown_and_focused(
     expect(page.locator("#id_after_redirect_url")).to_be_visible()
 
 
-def _uncovered(page: Page, snapshots: list[list[dict[str, Any]]]) -> str:
+def uncovered(page: Page, script: str, snapshots: list[list[dict[str, Any]]]) -> str:
     """Source text of the script that no snapshot ever ran (V8 block coverage)."""
-    source = page.evaluate("url => fetch(url).then(r => r.text())", f"/static/{SCRIPT}")
+    source = page.evaluate("url => fetch(url).then(r => r.text())", f"/static/{script}")
     ran = [False] * len(source)
     for functions in snapshots:
         counts = [0] * len(source)
@@ -169,4 +169,4 @@ def test_admin_forms_script_is_fully_covered(
     measure(ADD, edit_and_leave)
     measure(ADD, lambda page: None, error_html)  # a failed save
 
-    assert _uncovered(owner_desktop_page, snapshots) == ""
+    assert uncovered(owner_desktop_page, SCRIPT, snapshots) == ""

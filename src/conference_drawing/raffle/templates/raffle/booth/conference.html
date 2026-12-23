@@ -21,6 +21,7 @@
   <li>
     <a class="tap" href="{% url 'booth-drawing' drawing.pk %}">
       {{ when }} <span class="state state-{{ drawing.status }}">{{ drawing.get_status_display }}</span>
+      {% if drawing.status == "scheduled" and not conference.wrapped_up_at %}<span class="hint">Tap to open and start</span>{% endif %}
     </a>
     {% if is_owner %}<span class="note">{{ history_note }}</span>{% endif %}
   </li>
@@ -38,4 +39,9 @@
 {% else %}
 {% if is_owner %}<p><a class="tap" href="{% url 'booth-wrapup' conference.slug %}">Wrap up</a></p>{% endif %}
 {% endif %}
+<section class="phone-code">
+  <h2>Run it from your phone</h2>
+  <div class="qr">{{ page_qr|safe }}</div>
+  <p class="note">Scan to open this page there. You'll be asked to sign in.</p>
+</section>
 {% endblock %}

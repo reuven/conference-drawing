@@ -135,15 +135,19 @@ some are digital, and no line at all when every prize is digital.
 
 The conference's booth page has a **Booth display link**: open it on a
 monitor at the booth. Between drawings it shows the next drawing's time and
-how many people have entered; during and after a drawing it shows the
-winners' names, in the conference's language. Anyone with the link can see
+how many people have entered, with a countdown during the last 24 hours;
+during and after a drawing it shows the winners' names, in the conference's
+language. It also shows your logo, if you set one (see
+[After a conference](#after-a-conference); reload the display after adding
+it). Anyone with the link can see
 those names, so treat it like a password. If it leaks, select the conference
 in the admin and run **Rotate display token**: the old link stops working,
 and the booth page shows the new one.
 
 ## At the booth
 
-Open `/booth/` on your phone and tap the conference.
+Open `/booth/` on your phone or computer and tap the conference. On a
+computer, the conference's page has a QR code that opens it on your phone.
 
 1. When a drawing's time comes, open it and tap **Start drawing**. The app
    picks the winners at random from everyone eligible.

@@ -2,11 +2,20 @@
 {% load i18n %}
 {% block title %}{% blocktranslate with name=conference.name %}{{ name }} prize drawing{% endblocktranslate %}{% endblock %}
 {% block content %}
+{% if form.errors %}
+<div class="problems" role="alert">
+  <p>{% translate "You're not entered yet. Please fix this:" %}</p>
+  <ul>
+    {% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.auto_id }}">{{ error }}</a></li>{% endfor %}{% endfor %}
+  </ul>
+</div>
+{% endif %}
 <h1>{{ conference.name }}</h1>
 <p>{% translate "Enter to win a prize." %}</p>
 {% include "raffle/_schedule.html" %}
 {% include "raffle/_prizes.html" %}
-<form method="post">
+{# novalidate: browsers' own checks left people stuck. Firefox's bubble hides the checkbox's text and swallows taps on it. The server explains instead. #}
+<form method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
   <div class="field">

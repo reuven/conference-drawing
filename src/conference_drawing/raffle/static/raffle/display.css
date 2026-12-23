@@ -9,6 +9,19 @@ body.display {
   text-align: center;
 }
 
+/* The public pages' reading width would break "Wednesday 3:00 PM" in three. */
+body.display main {
+  max-width: none;
+}
+
+.display .countdown {
+  margin: 1vmin 0 0;
+  font-size: 8vmin;
+  line-height: 1.2;
+  color: #ffd84d;
+  font-variant-numeric: tabular-nums; /* digits keep their width as they tick */
+}
+
 body.display footer,
 body.display .language-switch {
   display: none;
@@ -40,6 +53,28 @@ body.display .language-switch {
 .display li.none {
   font-size: 4vmin;
   color: #c8c8c8;
+}
+
+/* Six names or more: two columns, so ten winners fit on one screen. */
+.display ul.many {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1vmin 3vmin;
+}
+
+.display ul.many li {
+  font-size: 6vmin;
+  overflow-wrap: anywhere;
+}
+
+/* A white plate: most logos are drawn for light backgrounds. */
+.display .logo {
+  max-width: 50vmin;
+  max-height: 12vmin;
+  margin: 0 0 2vmin;
+  padding: 1vmin 2vmin;
+  background: #fff;
+  border-radius: 1vmin;
 }
 
 .display .label {

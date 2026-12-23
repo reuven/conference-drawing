@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: conference-drawing\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:24+0000\n"
+"POT-Creation-Date: 2026-12-23 11:58+0000\n"
 "PO-Revision-Date: 2026-12-22 23:45+0200\n"
 "Last-Translator: conference-drawing\n"
 "Language-Team: Hebrew\n"
@@ -24,11 +24,20 @@ msgstr "יש להסיר טאבים, תווים בלתי נראים ותווי ב
 msgid "Name"
 msgstr "שם"
 
+msgid "Please enter your name."
+msgstr "נא למלא שם."
+
 msgid "Email"
 msgstr "אימייל"
 
+msgid "Please enter your email address."
+msgstr "נא למלא כתובת אימייל."
+
 msgid "Please enter a valid email address."
 msgstr "נא להזין כתובת אימייל תקינה."
+
+msgid "To enter the drawing, please tick this box."
+msgstr "כדי להירשם להגרלה צריך לסמן את התיבה הזו."
 
 msgid "Leave this field empty"
 msgstr "נא להשאיר את השדה הזה ריק"
@@ -120,14 +129,24 @@ msgstr "ההרשמה להגרלה בכנס הזה נסגרה."
 msgid "Drawing now"
 msgstr "מגרילים עכשיו"
 
-msgid "Winners"
-msgstr "הזוכים"
+msgid "Winner"
+msgid_plural "Winners"
+msgstr[0] "הזוכה"
+msgstr[1] "הזוכים"
+msgstr[2] "הזוכים"
 
 msgid "No winner yet"
 msgstr "עדיין אין זוכה"
 
 msgid "Next drawing"
 msgstr "ההגרלה הבאה"
+
+#, python-format
+msgid "in <bdi class=\"clock\">%(clock)s</bdi>"
+msgstr "בעוד <bdi class=\"clock\">%(clock)s</bdi>"
+
+msgid "Starting any moment"
+msgstr "מיד מתחילים"
 
 msgid "No drawings scheduled"
 msgstr "אין הגרלות מתוכננות"
@@ -138,6 +157,9 @@ msgstr "נרשמו עד עכשיו"
 #, python-format
 msgid "%(name)s prize drawing"
 msgstr "הגרלת פרסים – %(name)s"
+
+msgid "You're not entered yet. Please fix this:"
+msgstr "עדיין לא נרשמתם. נא לתקן:"
 
 msgid "Enter to win a prize."
 msgstr "הירשמו להגרלה ותוכלו לזכות בפרס."
