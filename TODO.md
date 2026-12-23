@@ -201,7 +201,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Booth display: "Winner" for one name; ten names fit on the screen; logo
 - [x] Released and deployed as v0.6.3 (2026-12-23, commit 065792f)
 - [x] Booth display: a QR code for the entry page, between drawings
-- [ ] Released and deployed as v0.6.4
+- [x] Released and deployed as v0.6.4 (2026-12-23, commit 0a58238)
 
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
@@ -216,6 +216,9 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [ ] Every drawing time shows its time zone, and "Now" gives the time in the
       conference's zone: in the Drawing admin, "Now" filled in 10:44 (the
       server's UTC) when it was 12:44 in Jerusalem (Reuven, 2026-12-23).
+- [ ] Archive a conference: hide it from the booth list and keep its history.
+      Today a wrapped-up conference stays listed, and the admin won't delete
+      one whose drawing has run (Reuven, 2026-12-23, about hrus-2026-test).
 
 ## Open-source release
 
