@@ -181,6 +181,8 @@ def test_booth_display(client: Client, conf: Conference, open_drawing: bool) -> 
         )
     for name in ("display", "display-panel"):
         html = _get(client, reverse(name, args=[conf.display_token]))
+        # As on the flyer: the address under the QR code is Latin on purpose.
+        html = re.sub(r'<p class="short-url">[^<]*</p>', "", html)
         if name == "display":
             _assert_hebrew(html, name)
         else:

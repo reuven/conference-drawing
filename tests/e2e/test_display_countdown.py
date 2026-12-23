@@ -99,3 +99,24 @@ def test_ten_winners_and_a_logo_fit_on_the_screen(
     expect(names).to_have_count(10)
     for i in range(10):
         expect(names.nth(i)).to_be_in_viewport(ratio=1)
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1920, 1080), (1080, 1920)])
+def test_the_entry_code_fits_beside_everything_else(
+    desktop_page: Page, live_server: Any, transactional_db: None, size: tuple[int, int]
+) -> None:
+    install = InstallSettings.get()
+    InstallSettings.objects.filter(pk=install.pk).update(after_logo="after/x.png")
+    logo = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="370"/>'
+    desktop_page.route(
+        "**/media/after/x.png",
+        lambda route: route.fulfill(body=logo, content_type="image/svg+xml"),
+    )
+    desktop_page.set_viewport_size({"width": size[0], "height": size[1]})
+    desktop_page.goto(live_server.url + _display(3700))
+    for part in ("img.logo", ".enter svg", ".enter .short-url", ".clock"):
+        expect(desktop_page.locator(part)).to_be_in_viewport(ratio=1)
+    expect(desktop_page.locator(".big").last).to_be_in_viewport(ratio=1)
+    code = desktop_page.locator(".enter svg").bounding_box()
+    assert code is not None
+    assert code["width"] == code["height"] >= min(size) * 0.4  # readable from afar
