@@ -8,7 +8,8 @@ from django.utils import translation
 from django.views.decorators.http import require_GET
 
 from ..access import conference_or_404
-from ..models import Conference
+from ..after import resolve_after
+from ..models import Conference, InstallSettings
 from ..qr import qr_svg
 from ..schedule import days, must_be_present, prizes_in, upcoming_drawings
 
@@ -34,11 +35,14 @@ def _render_flyer(
     """The flyer itself; attendees read it, so it is in the conference's language."""
     entry_url = request.build_absolute_uri(reverse("entry", args=[slug]))
     drawings = upcoming_drawings(conference)
+    install = InstallSettings.get()
     return render(
         request,
         "raffle/booth/flyer.html",
         {
             "conference": conference,
+            "install": install,
+            "logo_url": resolve_after(install, conference).logo_url,
             "qr_svg": qr_svg(entry_url),
             "short_url": entry_url.split("://", 1)[-1],
             "prizes": prizes_in(drawings),

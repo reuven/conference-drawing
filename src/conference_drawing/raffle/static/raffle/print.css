@@ -1,6 +1,6 @@
 /* Booth flyer: one page, black on white, so any printer (or PDF) will do. */
+/* No paper size here: the printer knows whether it holds A4 or US Letter. */
 @page {
-  size: letter;
   margin: 0.6in;
 }
 
@@ -16,6 +16,13 @@ body.flyer {
 .flyer footer,
 .flyer .language-switch {
   display: none;
+}
+
+.flyer .logo {
+  display: block;
+  max-width: 3in;
+  max-height: 0.9in;
+  margin: 0 auto 0.1in;
 }
 
 .flyer h1 {

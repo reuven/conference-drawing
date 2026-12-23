@@ -8,11 +8,17 @@ from typing import Any
 import pytest
 import segno
 from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
 from django.test import Client
 from django.urls import clear_url_caches, reverse
 
 from conference_drawing import urls as cd_urls
-from conference_drawing.raffle.models import Conference, Drawing, PrizeLine
+from conference_drawing.raffle.models import (
+    Conference,
+    Drawing,
+    InstallSettings,
+    PrizeLine,
+)
 from tests.factories import make_prize
 
 URL = "booth-flyer"
@@ -221,3 +227,33 @@ def test_media_served_in_debug(settings: Any, tmp_path: Path, client: Client) ->
         importlib.reload(cd_urls)
         clear_url_caches()
     assert client.get("/media/covers/a.png").status_code == 404
+
+
+@pytest.mark.parametrize("own_logo", [False, True])
+def test_flyer_shows_the_logo(
+    owner: Client, conference: Conference, own_logo: bool
+) -> None:
+    """The conference's logo, or else the site's: as on the display."""
+    install = InstallSettings.get()
+    InstallSettings.objects.filter(pk=install.pk).update(
+        after_logo="after/site.png", owner_name="Ada & Co"
+    )
+    if own_logo:
+        Conference.objects.filter(pk=conference.pk).update(after_logo="after/own.png")
+    name = "own" if own_logo else "site"
+    tag = f'<img class="logo" src="/media/after/{name}.png" alt="Ada &amp; Co">'
+    html = _flyer(owner, conference)
+    assert tag in html
+    assert html.index(tag) < html.index("<h1>")
+
+
+def test_flyer_without_a_logo_has_no_logo_image(
+    owner: Client, conference: Conference
+) -> None:
+    assert 'class="logo"' not in _flyer(owner, conference)
+
+
+def test_print_css_leaves_the_paper_size_to_the_printer() -> None:
+    """US Letter was fixed here; most of the world prints on A4."""
+    css = Path(str(finders.find("raffle/print.css"))).read_text()
+    assert not re.search(r"^\s*size:", css, re.M)
