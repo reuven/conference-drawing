@@ -209,6 +209,12 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
       on Claimed or Not here counts once
 - [x] Released and deployed as v0.6.6 (2026-12-23, commit 44c577b)
 
+### v0.6.7: Hebrew wording
+
+- [x] Shorter presence rule, "סרקו והיכנסו להגרלה" on signs, "היכנסו להגרלה" on the button
+- [x] Browser test that Hebrew times read right to left (they already did)
+- [x] Released and deployed as v0.6.7 (2026-12-23, commit fc78790)
+
 ### After the conference (Fable audit, 2026-12-23)
 
 - [ ] By 2027-01-06: the privacy page says web server logs are kept 14 days,
