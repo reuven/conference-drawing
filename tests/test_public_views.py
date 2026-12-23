@@ -103,7 +103,7 @@ def test_entry_page_lists_prizes_and_local_drawing_times(
 
     assert (
         "Drawings at Tue 2:00 PM and Wed 2:00 PM at Booth 12. "
-        "You must be present to win a physical prize."
+        "You must be present to win."
     ) in html
     assert html.count("Fluent Python") == 1
     assert "Finished Book" not in html
@@ -121,12 +121,11 @@ def test_thanks_page_repeats_must_be_present_line(
     conference: Conference,
     drawing_factory: Callable[..., Drawing],
 ) -> None:
-    drawing_factory(conference, scheduled_at=DRAW_AT)
+    make_prize_line(drawing_factory(conference, scheduled_at=DRAW_AT))
     html = client.get(reverse("thanks", args=[conference.slug])).content.decode()
     assert THANKS in html
     assert (
-        "The drawing is at Tue 2:00 PM at Booth 12. "
-        "You must be present to win a physical prize."
+        "The drawing is at Tue 2:00 PM at Booth 12. You must be present to win."
     ) in html
 
 

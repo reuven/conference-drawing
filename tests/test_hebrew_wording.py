@@ -11,10 +11,9 @@ import pytest
 from django.contrib.auth.models import User
 from django.test import Client
 from django.urls import reverse
-from django.utils import timezone, translation
+from django.utils import timezone
 
 from conference_drawing.raffle.models import Conference
-from conference_drawing.raffle.schedule import must_be_present
 from tests import factories
 
 
@@ -40,7 +39,9 @@ def test_not_open_page_says_come_back_that_day(client: Client) -> None:
     assert "חזרו לכאן באותו יום כדי להירשם להגרלה." in html
 
 
-def test_must_be_present_says_where_and_when() -> None:
-    with translation.override("he"):
-        line = must_be_present()
-    assert line == "כדי לזכות בפרס פיזי צריך להיות נוכחים בדוכן בזמן ההגרלה."
+@pytest.mark.django_db
+def test_must_be_present_says_where_and_when(client: Client) -> None:
+    conference = _hebrew_conference()
+    factories.make_prize_line(factories.make_drawing(conference))
+    html = client.get(reverse("entry", args=[conference.slug])).content.decode()
+    assert "כדי לזכות צריך להיות נוכחים בדוכן בזמן ההגרלה." in html

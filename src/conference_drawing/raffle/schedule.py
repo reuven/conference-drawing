@@ -14,9 +14,21 @@ from .models import Conference, Drawing, Prize, PrizeLine
 from .timezones import to_local
 
 
-def must_be_present() -> str:
-    """The physical-prize rule, in the active language."""
-    return gettext("You must be present to win a physical prize.")
+def must_be_present(drawings: QuerySet[Drawing]) -> str:
+    """The presence rule for these drawings' prizes, in the active language.
+
+    Only physical prizes need the winner at the booth. "Physical" is worth
+    saying only when some prizes are digital; with none physical there is no
+    rule, so this returns "" and the page shows no line.
+    """
+    kinds = set(
+        PrizeLine.objects.filter(drawing__in=drawings).values_list("kind", flat=True)
+    )
+    if PrizeLine.Kind.PHYSICAL not in kinds:
+        return ""
+    if PrizeLine.Kind.DIGITAL in kinds:
+        return gettext("You must be present to win a physical prize.")
+    return gettext("You must be present to win.")
 
 
 def list_join(parts: list[str]) -> str:
@@ -79,7 +91,7 @@ def schedule_context(conference: Conference) -> dict[str, object]:
         "drawing_times": list_join(times),
         "drawing_count": len(times),
         "prizes": prizes_in(drawings),
-        "must_be_present": must_be_present(),
+        "must_be_present": must_be_present(drawings),
     }
 
 

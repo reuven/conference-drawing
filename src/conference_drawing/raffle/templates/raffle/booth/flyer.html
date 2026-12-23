@@ -25,5 +25,5 @@
   {% for day, times in days %}<li><strong>{{ day }}</strong>: {{ times|join:", " }}</li>{% endfor %}
 </ul>
 {% endif %}
-<p class="rule">{{ must_be_present }}</p>
+{% if must_be_present %}<p class="rule">{{ must_be_present }}</p>{% endif %}
 {% endblock %}

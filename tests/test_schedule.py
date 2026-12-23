@@ -10,12 +10,13 @@ import datetime
 import pytest
 from django.utils import timezone, translation
 
-from conference_drawing.raffle.models import Drawing
+from conference_drawing.raffle.models import Drawing, PrizeLine
 from conference_drawing.raffle.schedule import (
     days,
     format_clock,
     format_time,
     list_join,
+    must_be_present,
     prizes_in,
     upcoming_drawings,
 )
@@ -138,3 +139,48 @@ def test_days_label_in_each_language(language: str, label: str, clock: str) -> N
     factories.make_drawing(conf, scheduled_at=THU_2PM.replace(tzinfo=datetime.UTC))
     with translation.override(language):
         assert days(conf) == [(label, [clock])]
+
+
+PHYSICAL = PrizeLine.Kind.PHYSICAL
+DIGITAL = PrizeLine.Kind.DIGITAL
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("kinds", "language", "expected"),
+    [
+        ([PHYSICAL], "en", "You must be present to win."),
+        ([PHYSICAL, PHYSICAL], "en", "You must be present to win."),
+        ([PHYSICAL, DIGITAL], "en", "You must be present to win a physical prize."),
+        ([DIGITAL], "en", ""),
+        ([], "en", ""),
+        ([PHYSICAL], "he", "כדי לזכות צריך להיות נוכחים בדוכן בזמן ההגרלה."),
+        (
+            [PHYSICAL, DIGITAL],
+            "he",
+            "כדי לזכות בפרס פיזי צריך להיות נוכחים בדוכן בזמן ההגרלה.",
+        ),
+        ([DIGITAL], "he", ""),
+    ],
+)
+def test_must_be_present_names_physical_only_when_some_are_digital(
+    kinds: list[str], language: str, expected: str
+) -> None:
+    """With only physical prizes, "physical" is redundant; with only digital
+    ones, nobody needs to be there, so there is no line at all."""
+    conf = factories.make_conference(time_zone="UTC")
+    for kind in kinds:
+        factories.make_prize_line(factories.make_drawing(conf), kind=kind)
+    with translation.override(language):
+        assert must_be_present(Drawing.objects.filter(conference=conf)) == expected
+
+
+@pytest.mark.django_db
+def test_must_be_present_looks_only_at_the_drawings_given() -> None:
+    conf = factories.make_conference(time_zone="UTC")
+    physical = factories.make_drawing(conf)
+    factories.make_prize_line(physical, kind=PHYSICAL)
+    factories.make_prize_line(factories.make_drawing(conf), kind=DIGITAL)
+    with translation.override("en"):
+        line = must_be_present(Drawing.objects.filter(pk=physical.pk))
+    assert line == "You must be present to win."
