@@ -24,7 +24,8 @@ their own phone. At set times we draw winners at random.
 4. They tick the box that says they'll get one follow-up email. (This one is
    required.) A second box, to subscribe to a newsletter, is optional and
    unticked.
-5. They tap **Enter the drawing**. The page says **"Thanks — you're in the
+5. They tap **Enter the drawing**. (It stays gray until there is a name, a
+   valid email address and a tick in the required box.) The page says **"Thanks — you're in the
    drawing."** and lists the drawing times. That's it.
 
 ## What to tell people
