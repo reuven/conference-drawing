@@ -205,6 +205,26 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Booth display fits any screen shape (the QR code fell off a 16:10 window)
 - [x] Flyer: the logo, and A4 or US Letter as the printer has it
 - [x] Released and deployed as v0.6.5 (2026-12-23, commit 7426a8b)
+- [x] Fable audit: the display recovers from a swallowed request; a double tap
+      on Claimed or Not here counts once
+- [ ] Released and deployed as v0.6.6
+
+### After the conference (Fable audit, 2026-12-23)
+
+- [ ] By 2027-01-06: the privacy page says web server logs are kept 14 days,
+      but Caddy rotates by size only, so they stay far longer. Rotate daily or
+      stop logging visitor addresses.
+- [ ] Caddy: buffer whole request bodies (1 MB cap outside the admin), so a
+      slow upload can't hold a worker.
+- [ ] Install with compiled bytecode, to shorten each restart.
+- [ ] Failed sign-ins: count per account and network, so a stranger can't lock
+      the owner out with ten wrong passwords.
+- [ ] Thanks page after the last drawing has started: say the entry was too
+      late for it, instead of naming a drawing they can't win.
+- [ ] Starting twice says "already started" in red; make it harmless.
+- [ ] A friendly, translated page when a phone blocks cookies (403 today).
+- [ ] Drop invisible direction marks from names instead of refusing them.
+- [ ] gunicorn's own error log bypasses the redaction filter.
 
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
