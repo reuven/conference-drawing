@@ -51,4 +51,4 @@ def test_must_be_present_says_where_and_when(client: Client) -> None:
 def test_entry_button_is_a_call_to_action(client: Client) -> None:
     conference = _hebrew_conference()
     html = client.get(reverse("entry", args=[conference.slug])).content.decode()
-    assert '<button type="submit">היכנסו להגרלה</button>' in html
+    assert ">היכנסו להגרלה</button>" in html

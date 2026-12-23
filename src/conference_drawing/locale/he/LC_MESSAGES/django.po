@@ -167,6 +167,9 @@ msgstr "הירשמו להגרלה ותוכלו לזכות בפרס."
 msgid "Enter the drawing"
 msgstr "היכנסו להגרלה"
 
+msgid "To enter, fill in your name and a valid email address, and tick the box."
+msgstr "כדי להיכנס להגרלה, מלאו שם וכתובת אימייל תקינה וסמנו את התיבה."
+
 msgid "How we use your details"
 msgstr "איך אנחנו משתמשים בפרטים שלכם"
 
