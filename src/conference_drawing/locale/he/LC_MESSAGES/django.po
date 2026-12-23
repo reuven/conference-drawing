@@ -38,7 +38,7 @@ msgstr "כדי לזכות בפרס פיזי צריך להיות נוכחים ב�
 
 #, python-format
 msgid "%(rest)s and %(last)s"
-msgstr "%(rest)s ו־%(last)s"
+msgstr "%(rest)s ו%(last)s"
 
 msgctxt "date format"
 msgid "D g:i A"

@@ -61,6 +61,13 @@ def test_list_join_in_hebrew_keeps_every_part() -> None:
     assert " and " not in joined
 
 
+def test_list_join_in_hebrew_attaches_vav_without_maqaf() -> None:
+    """Hebrew "and" is a prefix: "ויום חמישי", never "ו־יום חמישי"."""
+    with translation.override("he"):
+        joined = list_join(["יום חמישי 14:00", "יום חמישי 15:00"])
+    assert joined == "יום חמישי 14:00 ויום חמישי 15:00"
+
+
 @pytest.mark.django_db
 def test_upcoming_drawings_are_this_conferences_open_and_scheduled_earliest_first() -> (
     None
