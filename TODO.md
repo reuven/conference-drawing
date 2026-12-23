@@ -183,3 +183,8 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
       Reuven (2026-12-23): "we *must* have a nicer, easier-to-use setup page."
       Prompted by hrus-2026 setup needing a screen-by-screen guide to four
       admin screens. The admin stays for users, audit events and the outbox.
+- [ ] Time zone defaults to the person's own (the browser's), not empty:
+      saving hrus-2026-test failed because none was chosen (Reuven, 2026-12-23).
+- [ ] Every drawing time shows its time zone, and "Now" gives the time in the
+      conference's zone: in the Drawing admin, "Now" filled in 10:44 (the
+      server's UTC) when it was 12:44 in Jerusalem (Reuven, 2026-12-23).
