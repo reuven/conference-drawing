@@ -193,11 +193,13 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 ## Booth fixes from the hrus-2026 dry run (Wed 2026-12-23)
 
 - [x] An incomplete entry gets a clear answer instead of a dead button
-- [ ] Booth page: a scheduled drawing says what tapping it does ("Open to
+- [x] Booth page: a scheduled drawing says what tapping it does ("Open to
       start"); Reuven looked for "Start drawing" and saw only a date and time
-- [ ] Booth page on a computer: a QR code that opens the same page on the
+- [x] Booth page on a computer: a QR code that opens the same page on the
       manager's phone (sign-in still required)
-- [ ] Booth display: countdown to the next drawing; day and time on one line
+- [x] Booth display: countdown to the next drawing; day and time on one line
+- [x] Booth display: "Winner" for one name; ten names fit on the screen; logo
+- [ ] Released and deployed as v0.6.3
 
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
