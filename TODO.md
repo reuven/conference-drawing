@@ -252,6 +252,23 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 
 ## Open-source release
 
+Before the repository goes public (agreed with Reuven, 2026-12-23):
+
+- [ ] Scan the whole Git history, every branch and tag, for secrets and
+      personal details; publishing exposes old commits too. Decide with Reuven
+      what to do about anything found (rewriting history needs their OK).
+- [ ] Review TODO.md, docs/ (specs and plans included), deploy/ and tests for
+      Reuven's server, conferences and conversations; move or generalize them.
+- [ ] License: choose one or confirm the one there, and check that vendored
+      files (htmx) and dependencies are compatible.
+- [ ] README for strangers: what it does, who it's for, screenshots, quick
+      start, and where to report bugs and security problems.
+- [ ] Install on a fresh server by following only the written instructions,
+      done by someone other than Reuven.
+- [ ] The v0.7 setup page is finished, and no security alert is open.
+
+After the launch, or whenever ready:
+
 - [ ] Translations into Spanish, French and German, alongside English and
       Hebrew (Reuven, 2026-12-23). Each needs a full catalog (singular and
       plural forms included), a switch entry, and a native speaker's review:
