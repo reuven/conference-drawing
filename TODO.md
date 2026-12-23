@@ -182,7 +182,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Catalog tests catch fuzzy entries and check plural forms
 - [x] Flyer QR code scales to its box instead of being cropped (phones couldn't scan it)
 - [x] Hebrew wording Reuven chose: flyer lead, opens-on page, presence line, times
-- [ ] Released and deployed
+- [x] Released and deployed (2026-12-23, commit 4f6d64a)
 
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
