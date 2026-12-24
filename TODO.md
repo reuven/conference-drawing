@@ -274,7 +274,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 
 - [x] Site icon: a simpler, tilted ticket (Reuven chose it, 2026-12-24)
 - [x] The "After the conference" audit list above
-- [ ] Released and deployed
+- [x] Released and deployed (2026-12-24, commit f954b92)
 
 ## Ideas from the HR conference booth (Reuven, Thu 2026-12-24)
 
