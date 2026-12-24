@@ -37,6 +37,7 @@ from ..codes import render_prize_url
 from ..deletion import delete_entrants
 from ..draw import (
     EARLY_START_WINDOW,
+    AlreadyStarted,
     DrawingError,
     close_drawing,
     mark_claimed,
@@ -480,6 +481,8 @@ def start(request: HttpRequest, pk: int) -> HttpResponse:
             on_digital_pick=lambda pick: _enqueue(pick, now),
             early_ok=confirmed,
         )
+    except AlreadyStarted:
+        pass  # a second tap: show the drawing it started
     except DrawingError as exc:
         messages.error(request, str(exc))
     return _redirect(request, obj.pk)
