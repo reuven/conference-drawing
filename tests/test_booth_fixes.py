@@ -108,7 +108,7 @@ def test_no_countdown_far_from_the_drawing(client: Client, seconds: int) -> None
     conf = factories.make_conference()
     factories.make_drawing(conf, scheduled_at=NOW + datetime.timedelta(seconds=seconds))
     html = _panel(client, conf)
-    assert "Next drawing" in html
+    assert "Drawing at" in html
     assert "data-starts-at" not in html
 
 

@@ -14,14 +14,16 @@
 <div class="idle">
 <div>
 {% if next_label %}
-<p class="label">{% translate "Next drawing" %}</p>
+<p class="label">{% if only_drawing %}{% translate "Drawing at" %}{% else %}{% translate "Next drawing" %}{% endif %}</p>
 <p class="big">{{ next_label }}</p>
 {% if countdown %}<p class="countdown" data-starts-at="{{ countdown.starts_at }}"><span class="left"{% if countdown.soon %} hidden{% endif %}>{% blocktranslate with clock=countdown.clock %}in <bdi class="clock">{{ clock }}</bdi>{% endblocktranslate %}</span><span class="soon"{% if not countdown.soon %} hidden{% endif %}>{% translate "Starting any moment" %}</span></p>{% endif %}
 {% else %}
 <p class="label">{% translate "No drawings scheduled" %}</p>
 {% endif %}
+{% if show_count %}
 <p class="label">{% translate "Entries so far" %}</p>
 <p class="big">{{ entry_count }}</p>
+{% endif %}
 </div>
 {% if entry_qr %}<div class="enter">
 <p class="lead">{% translate "Scan to enter to win a prize." %}</p>

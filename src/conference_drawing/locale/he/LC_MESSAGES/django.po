@@ -138,6 +138,9 @@ msgstr[2] "הזוכים"
 msgid "No winner yet"
 msgstr "עדיין אין זוכה"
 
+msgid "Drawing at"
+msgstr "ההגרלה"
+
 msgid "Next drawing"
 msgstr "ההגרלה הבאה"
 
