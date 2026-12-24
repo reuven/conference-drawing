@@ -174,7 +174,7 @@ def test_the_whole_display_fits_any_screen(
     expect(desktop_page.locator(".big")).to_have_count(2)
     expect(desktop_page.locator(".big").last).to_be_in_viewport(ratio=1)
     if cover:
-        expect(desktop_page.locator("img.cover")).to_be_in_viewport(ratio=1)
+        expect(desktop_page.locator("img.picture")).to_be_in_viewport(ratio=1)
     _assert_nothing_to_scroll(desktop_page)
     code = desktop_page.locator(".enter svg").bounding_box()
     assert code is not None
@@ -192,14 +192,14 @@ def test_the_cover_stays_put_while_the_panel_refreshes(
     drawing = factories.make_drawing(conf, scheduled_at=at)
     _add_cover(page, drawing)
     page.goto(f"{live_server.url}/display/{conf.display_token}/")
-    page.locator("img.cover").evaluate("e => { e.same = true; }")
+    page.locator("img.picture").evaluate("e => { e.same = true; }")
     for _ in range(2):
         with page.expect_response("**/panel/**"):
             pass
     for _ in range(20):  # crossing 20 proves the panel really was redrawn
         factories.make_entrant(conf)
     expect(page.get_by_text("Entries so far")).to_be_visible()
-    cover = page.locator("img.cover")
+    cover = page.locator("img.picture")
     assert cover.evaluate("e => e.same === true && e.naturalWidth > 0")
     # Once the drawing opens, the winners need the room.
     Drawing.objects.filter(pk=drawing.pk).update(

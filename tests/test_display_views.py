@@ -382,7 +382,7 @@ def test_idle_panel_shows_the_picture_of_a_single_prize(
         make_prize_line(drawing, prize=prize, position=position)
     html = _panel(client, conference)
     assert ('src="/media/covers/a.png" alt="Picture of Book 0"' in html) is shown
-    assert ("with-cover" in html) is shown
+    assert ("with-picture" in html) is shown
     assert "covers/b.png" not in html
 
 

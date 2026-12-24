@@ -120,7 +120,7 @@ def _can_only_be_today(
     return conf.starts_on == conf.ends_on and local.date() == today
 
 
-def _cover(drawing: Drawing) -> Prize | None:
+def _picture(drawing: Drawing) -> Prize | None:
     """The prize to picture: the drawing's only one, if it has a picture.
 
     One picture fits beside the entry code; choosing among several would
@@ -167,14 +167,14 @@ def _context(request: HttpRequest, conf: Conference, token: str) -> dict[str, ob
     entry_count = Entrant.objects.filter(conference=conf).count()
     label = ""
     hour_only = False
-    cover = None
+    picture = None
     countdown = None
     entry_url = None
     if upcoming is not None:
         local = to_local(upcoming.scheduled_at, conf.time_zone)
         hour_only = only_drawing and _can_only_be_today(conf, local, now)
         label = format_clock(local) if hour_only else format_time(local)
-        cover = _cover(upcoming)
+        picture = _picture(upcoming)
         countdown = _countdown(upcoming.scheduled_at, now)
         entry_url = _entry_url(request, conf, now)
     return {
@@ -182,7 +182,7 @@ def _context(request: HttpRequest, conf: Conference, token: str) -> dict[str, ob
         "mode": "idle",
         "next_label": label,
         "hour_only": hour_only,
-        "cover": cover,
+        "picture": picture,
         "only_drawing": only_drawing,
         "countdown": countdown,
         "entry_qr": qr_svg(entry_url) if entry_url else "",

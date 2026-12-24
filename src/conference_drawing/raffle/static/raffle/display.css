@@ -103,17 +103,17 @@ body.display .language-switch {
 }
 
 /* A picture of the prize between the time and the code: the time gives way. */
-.display .cover {
+.display .picture {
   max-width: calc(37 * var(--u));
   max-height: calc(50 * var(--u));
   border-radius: calc(0.5 * var(--u));
 }
 
-.display .with-cover .when {
+.display .with-picture .when {
   font-size: calc(8 * var(--u));
 }
 
-.display .with-cover .when.hour {
+.display .with-picture .when.hour {
   font-size: calc(18 * var(--u));
 }
 
@@ -145,19 +145,19 @@ body.display .language-switch {
     flex-direction: column;
   }
 
-  .display .idle.with-cover {
+  .display .idle.with-picture {
     flex-flow: row wrap;
   }
 
-  .display .with-cover .cover {
+  .display .with-picture .picture {
     max-width: calc(30 * var(--u));
   }
 
-  .display .with-cover .when {
+  .display .with-picture .when {
     font-size: calc(6 * var(--u));
   }
 
-  .display .with-cover .enter {
+  .display .with-picture .enter {
     flex-basis: 100%;
   }
 }

@@ -11,7 +11,7 @@
 {% endfor %}
 {% else %}
 <h1>{{ conference.name }}</h1>
-<div class="idle{% if cover %} with-cover{% endif %}">
+<div class="idle{% if picture %} with-picture{% endif %}">
 <div>
 {% if next_label %}
 <p class="label">{% if only_drawing %}{% translate "Drawing at" %}{% else %}{% translate "Next drawing" %}{% endif %}</p>
@@ -26,7 +26,7 @@
 {% endif %}
 </div>
 {# hx-preserve: the same picture stays through every refresh, so it never flickers. #}
-{% if cover %}<img id="cover-{{ cover.pk }}" class="cover" hx-preserve="true" src="{{ cover.image.url }}" alt="{% blocktranslate with title=cover.title %}Picture of {{ title }}{% endblocktranslate %}">{% endif %}
+{% if picture %}<img id="picture-{{ picture.pk }}" class="picture" hx-preserve="true" src="{{ picture.image.url }}" alt="{% blocktranslate with title=picture.title %}Picture of {{ title }}{% endblocktranslate %}">{% endif %}
 {% if entry_qr %}<div class="enter">
 <p class="lead">{% translate "Scan to enter to win a prize." %}</p>
 {{ entry_qr|safe }}
