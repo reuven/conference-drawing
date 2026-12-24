@@ -674,7 +674,6 @@ def test_caddy_template_renders_valid_domain_only(fakes: Fakes, domain: str) -> 
 
 def test_caddy_template_shape() -> None:
     text = TEMPLATE.read_text()
-    assert "request_body {\n\t\tmax_size 6MB\n\t}" in text
     assert "handle /static/* {" in text
     assert "handle /media/* {" in text
     assert "root * /srv/conference-drawing/data" in text
@@ -687,12 +686,40 @@ def test_caddy_template_shape() -> None:
     assert not re.search(r"^\s*trusted_proxies", text, re.M)
 
 
-def test_caddy_buffers_request_bodies_for_the_sync_workers() -> None:
-    """A slow-trickling body is read by Caddy, not by a gunicorn worker."""
+def test_caddy_buffers_whole_request_bodies_for_the_sync_workers() -> None:
+    """A slow-trickling body is read by Caddy, never by a gunicorn worker.
+
+    Only the admin takes uploads, so everyone else's bodies stop at 1 MB, and
+    the buffer is as large as the largest body allowed anywhere.
+    """
     text = TEMPLATE.read_text()
+    assert (
+        "\t@admin path /admin/*\n"
+        "\trequest_body @admin {\n\t\tmax_size 6MB\n\t}\n"
+        "\t@public not path /admin/*\n"
+        "\trequest_body @public {\n\t\tmax_size 1MB\n\t}\n"
+    ) in text
     proxy = re.search(r"reverse_proxy unix//\S+ \{\n(.*?)\n\t\t\}", text, re.S)
     assert proxy is not None
-    assert "\t\t\trequest_buffers 1MB" in proxy[1].splitlines()
+    assert "\t\t\trequest_buffers 6MB" in proxy[1].splitlines()
+
+
+def test_caddy_keeps_a_visit_at_most_fourteen_days() -> None:
+    """The privacy page's promise, counted at its worst.
+
+    A line waits up to one interval in the live file, is kept for
+    `roll_keep_for`, and is deleted only when the next file starts, up to one
+    more interval later. The file count must not be the tighter limit.
+    """
+    text = TEMPLATE.read_text()
+    hours = {
+        name: int(value)
+        for name, value in re.findall(r"^\t+(roll_\w+) (\d+)h$", text, re.M)
+    }
+    assert hours["roll_interval"] == 24
+    assert 2 * hours["roll_interval"] + hours["roll_keep_for"] == 14 * 24
+    keep = re.search(r"^\t+roll_keep (\d+)$", text, re.M)
+    assert keep is not None and int(keep[1]) >= 14
 
 
 def test_caddy_sends_hsts_for_this_host_only_and_no_server_header() -> None:
