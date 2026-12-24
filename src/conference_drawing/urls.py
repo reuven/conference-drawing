@@ -35,8 +35,8 @@ booth_login = ratelimit(
     )
 )
 
-# Both sign-in pages also share a per-account limit on failed attempts (15
-# minutes), which stops guessing spread across many addresses.
+# Both sign-in pages also share limits on failed attempts per account (15
+# minutes): a low one per network, and a higher one over all networks.
 urlpatterns = [
     path("", public.home, name="home"),
     path("robots.txt", ops.robots_txt, name="robots-txt"),

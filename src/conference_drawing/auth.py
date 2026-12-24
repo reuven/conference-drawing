@@ -27,6 +27,7 @@ from django.utils.translation import gettext_lazy as _
 from django_ratelimit.exceptions import Ratelimited
 
 from .keyed_hash import keyed_digest
+from .raffle.views.public import network_key
 
 if TYPE_CHECKING:  # the stubs' name for the user model instance
     from django.contrib.auth.models import _User
@@ -112,13 +113,20 @@ class AdminLoginForm(AdminAuthenticationForm):
         self.fields["username"].label = _("Username or email")
 
 
-# Failed sign-ins allowed per account name in one window, across both login pages.
-ACCOUNT_FAILURE_LIMIT = 10
+# Failed sign-ins allowed in one window, across both login pages: per account
+# from one network, and per account from everywhere. The first keeps a stranger
+# from locking the owner out; the second still caps guessing that is spread
+# over many networks, and is high enough that one network can't reach it.
+NETWORK_FAILURE_LIMIT = 10
+ACCOUNT_FAILURE_LIMIT = 100
 ACCOUNT_WINDOW_SECONDS = 15 * 60
 
 
-def login_failure_key(name: str) -> str:
+def login_failure_key(name: str, network: str = "") -> str:
     """Return the cache key for the typed name's failed-sign-in counter.
+
+    With `network` (from `network_key`), the counter for that network alone;
+    without, the account's counter for all networks together.
 
     The one place a typed name becomes an account: NFKC-normalized (as Django's
     username field does before authenticating, so ``\uff48elper`` is
@@ -130,10 +138,11 @@ def login_failure_key(name: str) -> str:
     account = unicodedata.normalize(
         "NFKC", unicodedata.normalize("NFKC", name).strip().casefold()
     )
-    return f"loginfail:{keyed_digest(f'acct:{account}')}"
+    # The network comes first: it is a hex digest, so no name can imitate one.
+    return f"loginfail:{keyed_digest(f'acct:{network}:{account}')}"
 
 
-def _record_failure(name: str) -> None:
+def _record_failure(key: str) -> None:
     """Count one failed sign-in; the window slides 15 minutes from the latest one.
 
     The check before authenticating and this increment are separate steps, so
@@ -143,7 +152,6 @@ def _record_failure(name: str) -> None:
     (300 s), which would cut the window short, so the full window is restored
     with ``touch`` (the same fix as the entry cap's counter).
     """
-    key = login_failure_key(name)
     cache.add(key, 0, ACCOUNT_WINDOW_SECONDS)
     try:
         cache.incr(key)
@@ -155,14 +163,14 @@ def _record_failure(name: str) -> None:
 def limit_failed_logins(
     view: Callable[..., HttpResponseBase],
 ) -> Callable[..., HttpResponseBase]:
-    """Wrap a login view with the per-account limit on failed sign-ins.
+    """Wrap a login view with the limits on failed sign-ins to one account.
 
     Why: the per-address limit does nothing against guessing spread over many
-    addresses. A POST for an account already at the limit is answered with the
+    addresses. A POST for an account already at a limit is answered with the
     same 429 as the address limit, before any authentication, so even the
     right password is refused. Only a POST that does not sign in (any answer
     but the redirect) counts, so successes never use up the budget. Wrap both
-    login views: they share the count.
+    login views: they share the counts.
     """
 
     @functools.wraps(view)
@@ -170,11 +178,16 @@ def limit_failed_logins(
         if request.method != "POST":
             return view(request, *args, **kwargs)
         name = str(request.POST.get("username", ""))
-        if int(cache.get(login_failure_key(name), 0)) >= ACCOUNT_FAILURE_LIMIT:
+        limits = {
+            login_failure_key(name, network_key("", request)): NETWORK_FAILURE_LIMIT,
+            login_failure_key(name): ACCOUNT_FAILURE_LIMIT,
+        }
+        if any(int(cache.get(key, 0)) >= limit for key, limit in limits.items()):
             raise Ratelimited
         response = view(request, *args, **kwargs)
         if response.status_code != HTTPStatus.FOUND:
-            _record_failure(name)
+            for key in limits:
+                _record_failure(key)
         return response
 
     return wrapper
