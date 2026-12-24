@@ -221,6 +221,9 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Released and deployed as v0.6.8 (2026-12-23, commit 43b453d)
 - [x] v0.6.9: the hint and error say what people agree to (2026-12-23, commit e8c74b2)
 - [x] v0.6.10: the display shows the entry count from 20 (2026-12-24, commit 7f9270c)
+- [x] v0.6.11: the display shows only the hour on the day (2026-12-24, commit 57223ce)
+- [x] v0.6.12: the prize's picture on the display, and the entry count on the
+      booth page (2026-12-24, commit 03eb8f3)
 
 ### After the conference (Fable audit, 2026-12-23)
 
