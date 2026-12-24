@@ -369,3 +369,18 @@ def test_answer_and_name_accept_zwj_emoji(conference: Conference) -> None:
     )
     assert entrant is not None
     assert entrant.answers == {"want_to_learn": "I want to learn 👩\u200d💻 agents"}
+
+
+def test_name_loses_invisible_direction_marks(conference: Conference) -> None:
+    """Phones add these when pasting Hebrew; nobody can see them to remove them."""
+    entrant = _enter(
+        conference,
+        name="\u200f\u05d3\u05e0\u05d4 \u2067\u05db\u05d4\u05df\u2069\u202c ",
+    )
+    assert entrant is not None
+    assert entrant.name == "\u05d3\u05e0\u05d4 \u05db\u05d4\u05df"
+
+
+def test_name_of_only_direction_marks_is_blank(conference: Conference) -> None:
+    form = EntryForm(conference, _data(name="\u200f\u200e"))
+    assert form.errors["name"] == ["This field cannot be blank."]

@@ -37,6 +37,14 @@ class DrawingError(Exception):
     """A refused drawing operation; the message is shown to the organizer as is."""
 
 
+class AlreadyStarted(DrawingError):
+    """Start was tapped again on a drawing that is running or done.
+
+    Its own class because it needs no words: a second tap, or a second phone,
+    wanted the drawing started, and it is.
+    """
+
+
 def _ignore_digital_pick(pick: Pick) -> None:
     """Default hand-off for digital picks until the Drip outbox is wired in."""
 
@@ -195,7 +203,7 @@ def start_drawing(
     """
     drawing = _lock_conference_then(drawing.pk)
     if drawing.status != Drawing.Status.SCHEDULED:
-        raise DrawingError("This drawing has already started.")
+        raise AlreadyStarted("This drawing has already started.")
     if not early_ok and now < drawing.scheduled_at - EARLY_START_WINDOW:
         local = to_local(drawing.scheduled_at, drawing.conference.time_zone)
         when = local.strftime("%-I:%M %p")

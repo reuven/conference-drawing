@@ -16,6 +16,7 @@ from django.utils import timezone
 from django_ratelimit.exceptions import Ratelimited
 from hypothesis import example, given
 from hypothesis import strategies as st
+from pytest_django import Settings
 
 from conference_drawing.auth import _record_failure, login_failure_key
 from conference_drawing.raffle.models import Conference, Drawing
@@ -170,22 +171,38 @@ GOOD = "violet-lantern-ripple"
 
 
 @pytest.fixture
-def helper_account(db: None) -> User:
+def helper_account(db: None, settings: Settings) -> User:
+    settings.RATELIMIT_ENABLE = False  # only the failed-sign-in limits can fire
     return User.objects.create_user("helper", "helper@example.com", password=GOOD)
 
 
-def _post(client: Client, url: str, name: str, password: str, n: int) -> int:
-    """Post one sign-in from its own address, so only the account limit can fire."""
+def _post(client: Client, url: str, name: str, password: str, network: int = 1) -> int:
     return client.post(
         url,
         {"username": name, "password": password},
-        REMOTE_ADDR=f"198.51.100.{n}",
+        REMOTE_ADDR=f"198.51.{network}.7",
     ).status_code
 
 
-def _fail(client: Client, url: str, name: str, times: int, start: int = 1) -> None:
-    for n in range(start, start + times):
-        assert _post(client, url, name, "wrong", n) == 200
+def _fail(client: Client, url: str, name: str, times: int, network: int = 1) -> None:
+    for _ in range(times):
+        assert _post(client, url, name, "wrong", network) == 200
+
+
+def test_a_stranger_elsewhere_cannot_lock_the_owner_out(helper_account: User) -> None:
+    stranger = Client()
+    _fail(stranger, LOGIN, "helper", 10, network=1)
+    assert _post(stranger, LOGIN, "helper", "wrong", network=1) == 429
+    assert _post(Client(), LOGIN, "helper", GOOD, network=2) == 302
+
+
+def test_guessing_spread_over_many_networks_is_still_capped(
+    helper_account: User,
+) -> None:
+    client = Client()
+    for network in range(10):
+        _fail(client, LOGIN, "helper", 10, network=network)
+    assert _post(client, LOGIN, "helper", GOOD, network=200) == 429
 
 
 def test_eleventh_attempt_on_the_admin_page_is_blocked_after_booth_failures(
@@ -194,54 +211,54 @@ def test_eleventh_attempt_on_the_admin_page_is_blocked_after_booth_failures(
     client = Client()
     _fail(client, LOGIN, "helper", 10)
     # Even the right password is refused, and nothing is authenticated.
-    assert _post(client, ADMIN_LOGIN, "helper", GOOD, 50) == 429
-    assert _post(client, LOGIN, "helper", GOOD, 51) == 429
+    assert _post(client, ADMIN_LOGIN, "helper", GOOD) == 429
+    assert _post(client, LOGIN, "helper", GOOD) == 429
     assert "_auth_user_id" not in client.session
 
 
 def test_failures_on_both_pages_share_one_count(helper_account: User) -> None:
     client = Client()
     _fail(client, LOGIN, "helper", 5)
-    _fail(client, ADMIN_LOGIN, "helper", 5, start=10)
-    assert _post(client, LOGIN, "helper", GOOD, 60) == 429
+    _fail(client, ADMIN_LOGIN, "helper", 5)
+    assert _post(client, LOGIN, "helper", GOOD) == 429
 
 
 def test_case_and_surrounding_spaces_share_one_bucket(helper_account: User) -> None:
     client = Client()
     _fail(client, LOGIN, "Helper", 5)
-    _fail(client, LOGIN, "  helper  ", 5, start=10)
-    assert _post(client, LOGIN, "HELPER", GOOD, 60) == 429
+    _fail(client, LOGIN, "  helper  ", 5)
+    assert _post(client, LOGIN, "HELPER", GOOD) == 429
 
 
 def test_blocked_attempts_do_not_count_further(helper_account: User) -> None:
     client = Client()
     _fail(client, LOGIN, "helper", 10)
-    assert {_post(client, LOGIN, "helper", "x", n) for n in range(60, 70)} == {429}
+    assert {_post(client, LOGIN, "helper", "x") for _ in range(10)} == {429}
     assert cache.get(login_failure_key("helper")) == 10
 
 
 def test_successful_sign_ins_do_not_count(helper_account: User) -> None:
     client = Client()
-    for n in range(10):
-        assert _post(client, LOGIN, "helper", GOOD, n + 1) == 302
+    for _ in range(10):
+        assert _post(client, LOGIN, "helper", GOOD) == 302
         client.post(reverse("booth-logout"))
-    assert _post(client, LOGIN, "helper", "wrong", 40) == 200
-    assert _post(client, LOGIN, "helper", GOOD, 41) == 302
+    assert _post(client, LOGIN, "helper", "wrong") == 200
+    assert _post(client, LOGIN, "helper", GOOD) == 302
 
 
 def test_another_account_is_unaffected(helper_account: User) -> None:
     User.objects.create_user("other", password=GOOD)
     client = Client()
     _fail(client, LOGIN, "helper", 10)
-    assert _post(client, LOGIN, "other", GOOD, 70) == 302
+    assert _post(client, LOGIN, "other", GOOD) == 302
 
 
 def test_a_blocked_account_does_not_end_a_signed_in_session(
     helper_account: User,
 ) -> None:
     client = Client()
-    assert _post(client, LOGIN, "helper", GOOD, 1) == 302
-    _fail(Client(), LOGIN, "helper", 10, start=10)
+    assert _post(client, LOGIN, "helper", GOOD) == 302
+    _fail(Client(), LOGIN, "helper", 10)
     assert client.get("/booth/").status_code == 200
 
 
@@ -249,7 +266,7 @@ def test_the_block_uses_the_address_limit_response(helper_account: User) -> None
     client = Client()
     _fail(client, LOGIN, "helper", 10)
     blocked = client.post(
-        LOGIN, {"username": "helper", "password": "x"}, REMOTE_ADDR="198.51.100.80"
+        LOGIN, {"username": "helper", "password": "x"}, REMOTE_ADDR="198.51.1.7"
     )
     expected = rate_limited(RequestFactory().post(LOGIN), Ratelimited())
     assert blocked.status_code == 429
@@ -260,6 +277,7 @@ def test_the_typed_name_never_appears_in_the_cache_key() -> None:
     key = login_failure_key("  Secret.Name@Example.com ")
     assert "secret" not in key.lower()
     assert key == login_failure_key("secret.name@example.com")
+    assert key != login_failure_key("secret.name@example.com", "net")
 
 
 def test_a_missing_username_has_the_empty_bucket() -> None:
@@ -270,8 +288,8 @@ def test_unicode_variants_of_a_name_share_one_bucket(helper_account: User) -> No
     """Django NFKC-normalizes the typed name, so these all sign in as helper."""
     client = Client()
     _fail(client, LOGIN, "ｈelper", 5)  # fullwidth h
-    _fail(client, LOGIN, "helper", 5, start=10)
-    assert _post(client, LOGIN, "\U0001d421elper", GOOD, 60) == 429  # math bold h
+    _fail(client, LOGIN, "helper", 5)
+    assert _post(client, LOGIN, "\U0001d421elper", GOOD) == 429  # math bold h
 
 
 @given(st.text(max_size=30))
@@ -290,9 +308,9 @@ def test_right_password_on_a_non_staff_account_counts_on_the_admin_page(
 ) -> None:
     """The admin form refuses non-staff after a correct password; that is a guess."""
     client = Client()
-    statuses = {_post(client, ADMIN_LOGIN, "helper", GOOD, n) for n in range(1, 11)}
+    statuses = {_post(client, ADMIN_LOGIN, "helper", GOOD) for _ in range(10)}
     assert statuses == {200}
-    assert _post(client, ADMIN_LOGIN, "helper", GOOD, 60) == 429
+    assert _post(client, ADMIN_LOGIN, "helper", GOOD) == 429
 
 
 def test_failure_count_outlives_the_cache_default_timeout(
@@ -303,7 +321,7 @@ def test_failure_count_outlives_the_cache_default_timeout(
     _fail(client, LOGIN, "helper", 10)
     later = timezone.now() + datetime.timedelta(seconds=600)
     monkeypatch.setattr(db_cache, "tz_now", lambda: later)
-    assert _post(client, LOGIN, "helper", GOOD, 90) == 429
+    assert _post(client, LOGIN, "helper", GOOD) == 429
 
 
 def test_the_block_lifts_after_fifteen_minutes(
@@ -313,7 +331,7 @@ def test_the_block_lifts_after_fifteen_minutes(
     _fail(client, LOGIN, "helper", 10)
     later = timezone.now() + datetime.timedelta(minutes=16)
     monkeypatch.setattr(db_cache, "tz_now", lambda: later)
-    assert _post(client, LOGIN, "helper", GOOD, 91) == 302
+    assert _post(client, LOGIN, "helper", GOOD) == 302
 
 
 def test_a_get_is_never_counted_or_blocked(helper_account: User) -> None:
@@ -330,7 +348,7 @@ def test_a_counter_that_expires_mid_update_restarts_at_one(db: None) -> None:
         raise ValueError(key)
 
     with mock.patch.object(cache, "incr", side_effect=expired):
-        _record_failure("helper")
+        _record_failure(login_failure_key("helper"))
     assert cache.get(login_failure_key("helper")) == 1
 
 
@@ -344,7 +362,7 @@ def test_a_restarted_counter_keeps_the_fifteen_minute_window(
         raise ValueError(key)
 
     with mock.patch.object(cache, "incr", side_effect=expired):
-        _record_failure("helper")
+        _record_failure(login_failure_key("helper"))
     start = timezone.now()
     key = login_failure_key("helper")
     monkeypatch.setattr(

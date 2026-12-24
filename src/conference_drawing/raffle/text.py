@@ -13,6 +13,22 @@ _FORBIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})
 _ALLOWED_FORMAT_CHARS = frozenset({"\u200c", "\u200d"})
 
 
+# Unicode's Bidi_Control characters: invisible, and only steer text direction.
+_DIRECTION_MARKS = dict.fromkeys(
+    [0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A)]
+)
+
+
+def drop_direction_marks(value: str) -> str:
+    """Return `value` without invisible text-direction characters.
+
+    Use on a name before validating it: phones add these marks when someone
+    copies or autofills Hebrew or Arabic, and nobody can find an invisible
+    character to delete it. Dropping them is as safe as refusing them.
+    """
+    return value.translate(_DIRECTION_MARKS)
+
+
 def has_forbidden_chars(value: str, allow_newline: bool = False) -> bool:
     """True if `value` has control, invisible-format or separator characters.
 

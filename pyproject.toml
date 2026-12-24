@@ -1,6 +1,6 @@
 [project]
 name = "conference-drawing"
-version = "0.6.13"
+version = "0.6.14"
 description = "Self-hosted Django app for running prize drawings at a conference booth"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -46,6 +46,7 @@ dev = [
     "pytest-timeout>=2.4.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",
+    "types-gunicorn>=27.0.1.20261224",
 ]
 
 [tool.pytest.ini_options]

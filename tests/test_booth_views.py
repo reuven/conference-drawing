@@ -932,7 +932,7 @@ def test_owner_within_window_starts_without_confirming(
     assert drawing.status == Drawing.Status.OPEN
 
 
-def test_stale_owner_confirm_says_already_started(
+def test_starting_twice_just_shows_the_running_drawing(
     owner: Client, drawing_factory: Callable[..., Drawing], conference: Conference
 ) -> None:
     drawing = _scheduled_in(drawing_factory, conference, datetime.timedelta(hours=2))
@@ -940,7 +940,11 @@ def test_stale_owner_confirm_says_already_started(
     response = owner.post(
         reverse("booth-start", args=[drawing.pk]), {"confirm_early": "1"}, follow=True
     )
-    assert "This drawing has already started." in response.content.decode()
+    html = response.content.decode()
+    assert response.status_code == 200
+    assert "already started" not in html
+    assert response.redirect_chain[-1][0] == reverse("booth-drawing", args=[drawing.pk])
+    assert f'action="{reverse("booth-start", args=[drawing.pk])}"' not in html
 
 
 def test_confirm_page_only_while_scheduled_and_early(

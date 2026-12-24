@@ -139,7 +139,9 @@ Spec: `docs/superpowers/specs/2026-11-29-generic-prizes-design.md`
 - [ ] Pillow alert #8 (ImageMath crash, no fix released yet): upgrade when one ships.
   Ruling 2026-12-22: not reachable. The app imports only Image, ImageOps and
   ImageSequence (validators.py), never ImageMath; ships no release on its own
-- [ ] After the conference: Dependabot PR #8, pytest-testmon 2.4.2 (dev only)
+- [x] Dependabot PRs #6 and #8: hypothesis 6.177.1, pytest-testmon 2.4.2 (dev only)
+- [ ] Dependabot alert #8, Pillow ImageMath (moderate): no fixed release yet, and
+      not reachable, since the app never uses ImageMath. Upgrade when one is out.
 - ~~Reuven: UptimeRobot check~~ Declined 2026-12-22: the conference runs a few hours
   and Reuven watches the site himself; an alert wouldn't change what he can do
 
@@ -227,22 +229,22 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] v0.6.13: display without the conference's name; code, time, picture from
       left to right in Hebrew (2026-12-24, commit 1bcd35a)
 
-### After the conference (Fable audit, 2026-12-23)
+### After the conference (Fable audit, 2026-12-23): done in v0.6.14
 
-- [ ] By 2027-01-06: the privacy page says web server logs are kept 14 days,
+- [x] By 2027-01-06: the privacy page says web server logs are kept 14 days,
       but Caddy rotates by size only, so they stay far longer. Rotate daily or
       stop logging visitor addresses.
-- [ ] Caddy: buffer whole request bodies (1 MB cap outside the admin), so a
+- [x] Caddy: buffer whole request bodies (1 MB cap outside the admin), so a
       slow upload can't hold a worker.
-- [ ] Install with compiled bytecode, to shorten each restart.
-- [ ] Failed sign-ins: count per account and network, so a stranger can't lock
+- [x] Install with compiled bytecode, to shorten each restart.
+- [x] Failed sign-ins: count per account and network, so a stranger can't lock
       the owner out with ten wrong passwords.
-- [ ] Thanks page after the last drawing has started: say the entry was too
+- [x] Thanks page after the last drawing has started: say the entry was too
       late for it, instead of naming a drawing they can't win.
-- [ ] Starting twice says "already started" in red; make it harmless.
-- [ ] A friendly, translated page when a phone blocks cookies (403 today).
-- [ ] Drop invisible direction marks from names instead of refusing them.
-- [ ] gunicorn's own error log bypasses the redaction filter.
+- [x] Starting twice says "already started" in red; make it harmless.
+- [x] A friendly, translated page when a phone blocks cookies (403 today).
+- [x] Drop invisible direction marks from names instead of refusing them.
+- [x] gunicorn's own error log bypasses the redaction filter.
 
 ## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
 
@@ -268,9 +270,10 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
       won't use it ("Show a page", or inheriting a site mode that shows one)
       (Reuven, 2026-12-23: hrus-2026 had the URL saved and no redirect).
 
-## Next release
+## v0.6.14 — audit fixes after the HR conference
 
 - [x] Site icon: a simpler, tilted ticket (Reuven chose it, 2026-12-24)
+- [x] The "After the conference" audit list above
 - [ ] Released and deployed
 
 ## Ideas from the HR conference booth (Reuven, Thu 2026-12-24)

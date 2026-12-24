@@ -5,8 +5,14 @@
 # sends and passes the connecting address alone, which is what the app's rate
 # limit (raffle/views/public.py client_ip) relies on.
 __DOMAIN__ {
-	request_body {
+	# Only the admin takes uploads (pictures and logos, up to 2 MB each).
+	@admin path /admin/*
+	request_body @admin {
 		max_size 6MB
+	}
+	@public not path /admin/*
+	request_body @public {
+		max_size 1MB
 	}
 
 	# Access log without secrets: display tokens become REDACTED (any case,
@@ -18,10 +24,15 @@ __DOMAIN__ {
 	# Caddy's error log ignores these filters, so a failed upstream (the app
 	# restarting during an upgrade) is answered by handle_errors below; Caddy
 	# then logs the error at DEBUG only, and the raw URI never reaches a log.
+	#
+	# The privacy page promises that visits are gone within 14 days: at worst
+	# a day in the live file, 12 days kept, and a day until the next file
+	# starts, which is when Caddy deletes old ones. (roll_interval: Caddy 2.11.)
 	log conference-drawing {
 		output file /var/log/caddy/conference-drawing.access.log {
-			roll_keep 5
-			roll_keep_for 336h
+			roll_interval 24h
+			roll_keep 30
+			roll_keep_for 288h
 		}
 		format filter {
 			request>uri multi_regexp {
@@ -62,9 +73,9 @@ __DOMAIN__ {
 		reverse_proxy unix//run/conference-drawing/web.sock {
 			lb_try_duration 15s
 			lb_try_interval 500ms
-			# Read up to 1MB of a body before a sync gunicorn worker sees it,
-			# so a client trickling a slow body can't tie up a worker.
-			request_buffers 1MB
+			# Read the whole body (the largest allowed above) before a sync
+			# gunicorn worker sees it, so a slow upload can't tie one up.
+			request_buffers 6MB
 		}
 	}
 }

@@ -217,12 +217,14 @@ Existing passwords keep working until they are changed. If you create a
 superuser with `createsuperuser` on the server, it offers to bypass password
 validation. Don't.
 
-**Sign-in lockout.** After 10 failed sign-ins for one account name, that name
-is locked out of both login pages (`/admin/login/` and `/booth/login/`) for 15
-minutes from the latest failure. The window slides: each new failure
-restarts it. A username and an email address are counted separately. The
-tradeoff: someone who knows your username can keep your account locked by
-failing on purpose. A session you are already signed in to is not affected.
+**Sign-in lockout.** After 10 failed sign-ins for one account name from one
+network, that network can't sign in to that account for 15 minutes from the
+latest failure, on either login page (`/admin/login/` or `/booth/login/`).
+Other networks still can, so a stranger elsewhere can't lock you out. If it
+happens on a venue's Wi-Fi, which counts as one network, use your phone's
+mobile data. After 100 failures from all networks together, the account is
+locked everywhere for the same 15 minutes. A username and an email address are
+counted separately, and a session you are already signed in to is not affected.
 Sign-in attempts are also limited to 10 a minute per address.
 
 **Upgrading from 0.2.x:** before 0.3, a helper was an account with **Staff

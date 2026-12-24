@@ -12,7 +12,7 @@
 </div>
 {% endif %}
 <h1>{{ conference.name }}</h1>
-<p>{% translate "Enter to win a prize." %}</p>
+{% if not too_late %}<p>{% translate "Enter to win a prize." %}</p>{% endif %}
 {% include "raffle/_schedule.html" %}
 {% include "raffle/_prizes.html" %}
 {# novalidate: browsers' own checks left people stuck. Firefox's bubble hides the checkbox's text and swallows taps on it. The server explains instead. #}

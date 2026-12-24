@@ -261,6 +261,10 @@ def test_install_fresh_lays_out_the_server(server: Server) -> None:
     assert re.fullmatch(r"venv-\d{8}T\d{6}Z-0123456789ab", new)
     log = server.log()
     assert any("pip install --require-hashes" in line for line in log)
+    # Bytecode is written now, not by the first requests after the restart.
+    installs = [line for line in log if "pip install" in line]
+    assert len(installs) == 2
+    assert all("--compile-bytecode" in line for line in installs)
     assert any("--no-deps" in line and line.endswith(".whl") for line in log)
     assert any(f"init --non-interactive --domain {DOMAIN}" in line for line in log)
     assert f"systemctl enable --now {' '.join(APP_UNITS)}" in log
