@@ -96,16 +96,16 @@ body.display .language-switch {
 
 .display .enter svg {
   display: block;
-  width: calc(50 * var(--u));
-  height: calc(50 * var(--u));
+  width: calc(56 * var(--u));
+  height: calc(56 * var(--u));
   margin: 0 auto var(--u);
   background: #fff; /* scanners need dark on light */
 }
 
-/* A picture of the prize between the time and the code: the time gives way. */
+/* A picture of the prize, with the time between it and the code: the time gives way. */
 .display .picture {
-  max-width: calc(37 * var(--u));
-  max-height: calc(50 * var(--u));
+  max-width: calc(41 * var(--u));
+  max-height: calc(56 * var(--u));
   border-radius: calc(0.5 * var(--u));
 }
 
