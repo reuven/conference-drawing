@@ -7,9 +7,15 @@ from django.contrib.auth.models import User
 from django.test import Client
 from django.urls import reverse
 
-from conference_drawing.raffle.models import Conference, Drawing, Pick, PrizeLine
+from conference_drawing.raffle.models import (
+    Conference,
+    Drawing,
+    Pick,
+    Prize,
+    PrizeLine,
+)
 from conference_drawing.raffle.views import display
-from tests.factories import make_prize
+from tests.factories import make_prize, make_prize_line
 
 S = Pick.Status
 NOW = datetime.datetime(2027, 5, 11, 20, 0, tzinfo=datetime.UTC)
@@ -350,4 +356,44 @@ def test_day_is_left_out_when_it_can_only_be_today(
         drawing_factory(
             conf, scheduled_at=at + datetime.timedelta(days=days_ahead, hours=n)
         )
-    assert f'<p class="big">{big}</p>' in _panel(client, conf)
+    assert f">{big}</p>" in _panel(client, conf)
+
+
+@pytest.mark.parametrize(
+    ("pictures", "shown"),
+    [
+        (["covers/a.png"], True),
+        ([""], False),
+        (["covers/a.png", "covers/b.png"], False),
+    ],
+)
+def test_idle_panel_shows_the_picture_of_a_single_prize(
+    client: Client,
+    conference: Conference,
+    drawing_factory: Callable[..., Drawing],
+    pictures: list[str],
+    shown: bool,
+) -> None:
+    """One picture has room beside the code; several would not."""
+    drawing = drawing_factory(conference, scheduled_at=NOW + datetime.timedelta(days=1))
+    for position, picture in enumerate(pictures):
+        prize = make_prize(title=f"Book {position}")
+        Prize.objects.filter(pk=prize.pk).update(image=picture)
+        make_prize_line(drawing, prize=prize, position=position)
+    html = _panel(client, conference)
+    assert ('src="/media/covers/a.png" alt="Picture of Book 0"' in html) is shown
+    assert ("with-cover" in html) is shown
+    assert "covers/b.png" not in html
+
+
+def test_picture_is_the_next_drawings(
+    client: Client, conference: Conference, drawing_factory: Callable[..., Drawing]
+) -> None:
+    for day, picture in ((2, "covers/later.png"), (1, "covers/next.png")):
+        prize = make_prize(title=picture)
+        Prize.objects.filter(pk=prize.pk).update(image=picture)
+        at = NOW + datetime.timedelta(days=day)
+        make_prize_line(drawing_factory(conference, scheduled_at=at), prize=prize)
+    html = _panel(client, conference)
+    assert "covers/next.png" in html
+    assert "covers/later.png" not in html
