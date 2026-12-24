@@ -220,6 +220,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] The button works only with a name, a valid email address and a tick
 - [x] Released and deployed as v0.6.8 (2026-12-23, commit 43b453d)
 - [x] v0.6.9: the hint and error say what people agree to (2026-12-23, commit e8c74b2)
+- [x] v0.6.10: the display shows the entry count from 20 (2026-12-24, commit 7f9270c)
 
 ### After the conference (Fable audit, 2026-12-23)
 
