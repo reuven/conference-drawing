@@ -11,6 +11,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from .models import Conference, Entrant, InstallSettings, Question
 from .text import (
+    drop_direction_marks,
     email_key,
     has_forbidden_chars,
     normalize_email,
@@ -123,7 +124,9 @@ class EntryForm(forms.Form):
         return [self[f"q_{q.key}"] for q in self.questions]
 
     def clean_name(self) -> str:
-        return validate_single_line_label(self.cleaned_data["name"])
+        return validate_single_line_label(
+            drop_direction_marks(self.cleaned_data["name"])
+        )
 
     def clean_email(self) -> str:
         email = normalize_email(validate_deliverable_email(self.cleaned_data["email"]))

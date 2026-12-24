@@ -4,11 +4,15 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from conference_drawing.raffle.text import (
+    drop_direction_marks,
     email_key,
     lenient_email_key,
     normalize_email,
     validate_single_line_label,
 )
+
+# Every character Unicode gives the Bidi_Control property.
+BIDI = "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
 
 
 def test_normalize_email_examples() -> None:
@@ -173,3 +177,10 @@ def test_email_key_ignores_plus_tag(user: str, tag: str, domain: str) -> None:
     assert email_key(f"{user}+{tag}@{domain}.example") == email_key(
         f"{user}@{domain}.example"
     )
+
+
+@given(st.text(alphabet=st.one_of(st.characters(), st.sampled_from(BIDI)), max_size=40))
+def test_direction_marks_go_and_everything_else_stays(raw: str) -> None:
+    clean = drop_direction_marks(raw)
+    assert not set(clean) & set(BIDI)
+    assert [c for c in raw if c not in BIDI] == list(clean)
