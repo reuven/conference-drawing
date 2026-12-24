@@ -268,6 +268,39 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
       won't use it ("Show a page", or inheriting a site mode that shows one)
       (Reuven, 2026-12-23: hrus-2026 had the URL saved and no redirect).
 
+## Ideas from the HR conference booth (Reuven, Thu 2026-12-24)
+
+To consider, not agreed: each needs a design conversation before any code.
+
+- [ ] **Email winners who aren't at the booth, with a time to come by.**
+      Reuven ran the drawing early and few people were there. An option to
+      email the physical winners: "you won; come to the booth before 16:00".
+      To settle:
+      - what happens at the deadline: a redraw, or the organizer decides
+      - who sends it: the app has no email of its own (Drip, or an export)
+      - the entry form's wording: it promises one email after the conference,
+        and the signs say winners must be at the booth
+- [ ] **Instant win: everyone who comes to the booth leaves with a prize.**
+      The more important of the two; seen at another booth. People scan a QR
+      code, give their details, watch a wheel spin on their phone and learn at
+      once what they won. Prizes, physical or digital, come out of a limited
+      stock that runs down during the day: mostly hats and T-shirts, a few
+      expensive ones. The organizer gets the lead and a record of who won what,
+      and nobody has to come back for a drawing.
+      Could reuse: conferences, entry form, prizes with quantities, code
+      pools, export, wrap-up. New: a prize drawn per person at entry, not for
+      everyone at a set time. To settle:
+      - odds: by remaining stock, or big prizes spread over the day so they
+        don't all go in the first hour
+      - what people get when the stock runs out
+      - one spin each: a made-up email address must not buy another, which
+        matters far more when the prize is immediate
+      - handing over a physical prize: the phone shows what was won, staff
+        mark it given, and a screenshot can't collect it twice
+      - two phones at once must never win the same last item; the server picks
+        and the wheel only shows it
+      - the rules for games of chance where it's used, before an expensive prize
+
 ## Open-source release
 
 Before the repository goes public (agreed with Reuven, 2026-12-23):
