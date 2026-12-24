@@ -208,3 +208,20 @@ def test_the_cover_stays_put_while_the_panel_refreshes(
     expect(cover).to_have_count(0)
     expect(page.get_by_role("heading", name="Drawing now")).to_be_visible()
     assert csp_watch.violations == []
+
+
+def test_the_time_stands_between_the_code_and_the_picture(
+    desktop_page: Page, live_server: Any, transactional_db: None
+) -> None:
+    """Hebrew: code on the left, time in the center, prize on the right."""
+    conf = factories.make_conference(language="he")
+    at = timezone.now() + datetime.timedelta(seconds=3700)
+    _add_cover(desktop_page, factories.make_drawing(conf, scheduled_at=at))
+    desktop_page.goto(f"{live_server.url}/display/{conf.display_token}/")
+    code, when, picture = (
+        desktop_page.locator(part).bounding_box()
+        for part in (".enter svg", ".when", "img.picture")
+    )
+    assert code and when and picture
+    assert code["x"] + code["width"] < when["x"]
+    assert when["x"] + when["width"] < picture["x"]

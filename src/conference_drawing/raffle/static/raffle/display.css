@@ -102,7 +102,7 @@ body.display .language-switch {
   background: #fff; /* scanners need dark on light */
 }
 
-/* A picture of the prize between the time and the code: the time gives way. */
+/* A picture of the prize, with the time between it and the code: the time gives way. */
 .display .picture {
   max-width: calc(41 * var(--u));
   max-height: calc(56 * var(--u));
