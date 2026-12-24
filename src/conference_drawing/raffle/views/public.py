@@ -95,17 +95,43 @@ def _peer_is_proxy(remote: str) -> bool:
         return False
 
 
-def rate_limited(request: HttpRequest, exception: Ratelimited) -> HttpResponse:
-    """Answer an over-limit POST with a friendly 429 (set as RATELIMIT_VIEW).
+def _refused_language(request: HttpRequest) -> str:
+    """The page language for a request refused before its view ran.
 
-    The middleware calls this outside the entry view, so it works out the page
-    language itself, from the switch or the conference in the URL.
+    `attendee_page` never got to choose it, so read it from the switch or
+    from the conference in the URL.
     """
     match = getattr(request, "resolver_match", None)
     slug = match.kwargs.get("slug") if match is not None else None
     conference = Conference.objects.filter(slug=slug).first() if slug else None
-    with translation.override(page_language(request, conference)):
+    return page_language(request, conference)
+
+
+def rate_limited(request: HttpRequest, exception: Ratelimited) -> HttpResponse:
+    """Answer an over-limit POST with a friendly 429 (set as RATELIMIT_VIEW)."""
+    with translation.override(_refused_language(request)):
         return render(request, "raffle/rate_limited.html", status=429)
+
+
+def cookies_blocked(request: HttpRequest, reason: str = "") -> HttpResponse:
+    """Explain a failed CSRF check (set as CSRF_FAILURE_VIEW).
+
+    For a real person this nearly always means the browser refused the
+    cookie: a private window, or a page opened inside another app. The entry
+    form gets a link to start over; other addresses may accept only POST, so
+    they get the words alone. Django has already logged the reason.
+    """
+    match = request.resolver_match
+    language = _refused_language(request)
+    is_entry = match is not None and match.url_name == "entry"
+    retry_url = f"{request.path}?lang={language}" if is_entry else ""
+    with translation.override(language):
+        return render(
+            request,
+            "raffle/cookies_blocked.html",
+            {"retry_url": retry_url},
+            status=403,
+        )
 
 
 # django-ratelimit is untyped; give the decorator a real signature so mypy

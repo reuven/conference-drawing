@@ -169,6 +169,7 @@ CACHES = {
     }
 }
 RATELIMIT_VIEW = "conference_drawing.raffle.views.public.rate_limited"
+CSRF_FAILURE_VIEW = "conference_drawing.raffle.views.public.cookies_blocked"
 SILENCED_SYSTEM_CHECKS = ["django_ratelimit.E003", "django_ratelimit.W001"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

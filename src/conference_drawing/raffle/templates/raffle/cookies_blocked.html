@@ -1,0 +1,8 @@
+{% extends "raffle/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Cookies are blocked" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Cookies are blocked" %}</h1>
+<p>{% translate "Your browser didn't keep a cookie this page needs. Allow cookies for this site, or open the page in your usual browser, and try again." %}</p>
+{% if retry_url %}<p><a href="{{ retry_url }}">{% translate "Try again" %}</a></p>{% endif %}
+{% endblock %}
