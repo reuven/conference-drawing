@@ -44,6 +44,8 @@ def _now() -> datetime.datetime:
 
 COUNTDOWN_FROM = datetime.timedelta(hours=24)
 SOON_FOR = datetime.timedelta(hours=1)
+# A small number on a big screen discourages people; show it once it impresses.
+SHOW_COUNT_FROM = 20
 
 
 class WinnerLine(TypedDict):
@@ -140,11 +142,9 @@ def _context(request: HttpRequest, conf: Conference, token: str) -> dict[str, ob
             "lines": lines,
             "winner_count": sum(len(line["names"]) for line in lines),
         }
-    upcoming = (
-        drawings.filter(status=Drawing.Status.SCHEDULED)
-        .order_by("scheduled_at")
-        .first()
-    )
+    scheduled = drawings.filter(status=Drawing.Status.SCHEDULED)
+    upcoming = scheduled.order_by("scheduled_at").first()
+    entry_count = Entrant.objects.filter(conference=conf).count()
     label = ""
     countdown = None
     entry_url = None
@@ -156,10 +156,12 @@ def _context(request: HttpRequest, conf: Conference, token: str) -> dict[str, ob
         **context,
         "mode": "idle",
         "next_label": label,
+        "only_drawing": scheduled.count() == 1,
         "countdown": countdown,
         "entry_qr": qr_svg(entry_url) if entry_url else "",
         "short_url": entry_url.split("://", 1)[-1] if entry_url else "",
-        "entry_count": Entrant.objects.filter(conference=conf).count(),
+        "entry_count": entry_count,
+        "show_count": entry_count >= SHOW_COUNT_FROM,
     }
 
 

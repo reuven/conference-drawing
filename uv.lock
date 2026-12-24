@@ -125,7 +125,7 @@ wheels = [
 
 [[package]]
 name = "conference-drawing"
-version = "0.6.9"
+version = "0.6.10"
 source = { editable = "." }
 dependencies = [
     { name = "django" },

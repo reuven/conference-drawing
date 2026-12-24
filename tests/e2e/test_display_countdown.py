@@ -149,10 +149,13 @@ def test_the_whole_display_fits_any_screen(
     factories.make_drawing(
         conf, scheduled_at=timezone.now() + datetime.timedelta(seconds=3700)
     )
+    for _ in range(20):  # enough for the count to show: the fullest screen
+        factories.make_entrant(conf)
     desktop_page.set_viewport_size({"width": size[0], "height": size[1]})
     desktop_page.goto(f"{live_server.url}/display/{conf.display_token}/")
     for part in ("img.logo", ".enter svg", ".enter .short-url", ".clock"):
         expect(desktop_page.locator(part)).to_be_in_viewport(ratio=1)
+    expect(desktop_page.locator(".big")).to_have_count(2)
     expect(desktop_page.locator(".big").last).to_be_in_viewport(ratio=1)
     _assert_nothing_to_scroll(desktop_page)
     code = desktop_page.locator(".enter svg").bounding_box()

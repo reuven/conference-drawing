@@ -143,6 +143,45 @@ def test_panel_never_shows_email_or_codes(
         assert leak not in html
 
 
+@pytest.mark.parametrize(("entries", "shown"), [(0, False), (19, False), (20, True)])
+def test_entry_count_waits_until_it_impresses(
+    client: Client,
+    conference: Conference,
+    entrant_factory: Callable[..., object],
+    entries: int,
+    shown: bool,
+) -> None:
+    """Reuven, 2026-12-24: "0 people have signed up" is not exciting."""
+    for _ in range(entries):
+        entrant_factory(conference)
+    html = _panel(client, conference)
+    assert ("Entries so far" in html) is shown
+    assert (f'<p class="big">{entries}</p>' in html) is shown
+
+
+@pytest.mark.parametrize(
+    ("language", "drawings", "label"),
+    [
+        ("en", 1, "Drawing at"),
+        ("en", 2, "Next drawing"),
+        ("he", 1, "ההגרלה"),
+        ("he", 2, "ההגרלה הבאה"),
+    ],
+)
+def test_only_drawing_is_not_called_next(
+    client: Client,
+    conference_factory: Callable[..., Conference],
+    drawing_factory: Callable[..., Drawing],
+    language: str,
+    drawings: int,
+    label: str,
+) -> None:
+    conf = conference_factory(language=language)
+    for day in range(drawings):
+        drawing_factory(conf, scheduled_at=NOW + datetime.timedelta(days=day + 1))
+    assert f'<p class="label">{label}</p>' in _panel(client, conf)
+
+
 def test_panel_shows_next_drawing_and_entry_count_when_idle(
     client: Client,
     conference: Conference,
@@ -158,19 +197,18 @@ def test_panel_shows_next_drawing_and_entry_count_when_idle(
         conference,
         scheduled_at=datetime.datetime(2027, 5, 11, 21, 0, tzinfo=datetime.UTC),
     )
-    for _ in range(3):
+    for _ in range(20):
         entrant_factory(conference)
     entrant_factory(conference_factory())  # another conference's entrant: not counted
     html = _panel(client, conference)
     assert "Tue 2:00 PM" in html  # 21:00 UTC is 2 pm in Los Angeles (PDT)
     assert "Wed" not in html
-    assert re.search(r">\s*3\s*<", html)
+    assert re.search(r">\s*20\s*<", html)
 
 
 def test_idle_with_no_drawings(client: Client, conference: Conference) -> None:
     html = _panel(client, conference)
     assert "No drawings scheduled" in html
-    assert re.search(r">\s*0\s*<", html)
 
 
 @pytest.mark.parametrize(
@@ -198,7 +236,7 @@ def test_recently_closed_drawing_shown_for_30_minutes(
     )
     html = _panel(client, conference)
     assert ("Winner Wes" in html) is shown
-    assert ("Entries so far" in html) is not shown
+    assert ("No drawings scheduled" in html) is not shown
 
 
 def test_open_drawing_beats_recently_closed(

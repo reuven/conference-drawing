@@ -135,7 +135,7 @@ some are digital, and no line at all when every prize is digital.
 
 The conference's booth page has a **Booth display link**: open it on a
 monitor at the booth. Between drawings it shows the next drawing's time and
-how many people have entered, with a countdown during the last 24 hours
+how many people have entered (once there are 20), with a countdown during the last 24 hours
 and a QR code for the entry page;
 during and after a drawing it shows the winners' names, in the conference's
 language. It also shows your logo, if you set one (see
