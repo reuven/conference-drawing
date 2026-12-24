@@ -4,6 +4,7 @@
 {% block content %}
 <p><a href="{% url 'booth-home' %}">All conferences</a></p>
 <h1>{{ conference.name }}</h1>
+{% if conference.deleted_entrant_count is None %}<p>Entries so far: <strong>{{ entry_count }}</strong></p>{% endif %}
 <p><a href="{% url 'display' conference.display_token %}">Booth display link</a></p>
 <p><a href="{% url 'booth-flyer' conference.slug %}">Printable flyer</a></p>
 {% if is_owner %}<p><a href="{% url 'booth-export' conference.slug %}">Download CSV</a></p>{% endif %}
