@@ -311,6 +311,16 @@ To consider, not agreed: each needs a design conversation before any code.
         won by the next person to spin; no guessing attendance to set odds
       - every spin also enters an end-of-day drawing for the grand prize, whose
         winner is emailed, so it stays winnable until closing
+      Grand prize: the organizer picks one of two ways (Reuven, 2026-12-24,
+      leaning strongly toward b):
+      - (a) an instant win at a random moment in a set window, say 10:00 to
+        15:00. To settle: if nobody spins between that moment and the end of
+        the window, the prize could fall back to (b)
+      - (b) a separate, follow-up drawing among the people who already won
+        something. Suggested default, and first to build: close to today's
+        drawing, but `eligible_entrant_ids` leaves out earlier winners, so this
+        drawing must let them in. To settle: how the winner is told, how long
+        they have to answer, and whether someone else is then drawn
       Reuven's possible prizes; the point is a variety:
       - digital: ebook coupons; Bamboo Weekly or LernerPython subscriptions of
         different lengths
