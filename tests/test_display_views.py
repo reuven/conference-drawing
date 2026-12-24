@@ -314,3 +314,40 @@ def test_booth_conference_shows_display_link_to_owner(
 def test_real_clock_is_timezone_aware(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.undo()
     assert display._now().tzinfo is not None
+
+
+@pytest.mark.parametrize(
+    ("language", "days", "drawings", "days_ahead", "big"),
+    [
+        ("he", 1, 1, 0, "15:00"),
+        ("en", 1, 1, 0, "3:00 PM"),
+        ("he", 2, 1, 0, "יום שלישי ב־15:00"),  # which day of the two?
+        ("he", 1, 2, 0, "יום שלישי ב־15:00"),
+        ("he", 1, 1, 1, "יום רביעי ב־15:00"),  # the screen is set up a day early
+    ],
+)
+def test_day_is_left_out_when_it_can_only_be_today(
+    client: Client,
+    conference_factory: Callable[..., Conference],
+    drawing_factory: Callable[..., Drawing],
+    language: str,
+    days: int,
+    drawings: int,
+    days_ahead: int,
+    big: str,
+) -> None:
+    """One day, one drawing, today: "Thursday" says nothing (2026-12-24)."""
+    # NOW is Tuesday 13:00 in Los Angeles, the conference's zone.
+    first = datetime.date(2027, 5, 11) + datetime.timedelta(days=days_ahead)
+    conf = conference_factory(
+        language=language,
+        time_zone="America/Los_Angeles",
+        starts_on=first,
+        ends_on=first + datetime.timedelta(days=days - 1),
+    )
+    at = datetime.datetime(2027, 5, 11, 22, 0, tzinfo=datetime.UTC)
+    for n in range(drawings):
+        drawing_factory(
+            conf, scheduled_at=at + datetime.timedelta(days=days_ahead, hours=n)
+        )
+    assert f'<p class="big">{big}</p>' in _panel(client, conf)

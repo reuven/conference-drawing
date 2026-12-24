@@ -30,7 +30,7 @@ from ..models import (
     PrizeLine,
 )
 from ..qr import qr_svg
-from ..schedule import format_time
+from ..schedule import format_clock, format_time
 from ..timezones import to_local
 
 RECENT = datetime.timedelta(minutes=30)
@@ -111,6 +111,21 @@ def _countdown(
     }
 
 
+def _when(
+    conf: Conference,
+    starts_at: datetime.datetime,
+    now: datetime.datetime,
+    *,
+    only: bool,
+) -> str:
+    """When the drawing is: the hour alone if the day can only be today."""
+    local = to_local(starts_at, conf.time_zone)
+    today = timezone.localdate(now, timezone=ZoneInfo(conf.time_zone))
+    if only and conf.starts_on == conf.ends_on and local.date() == today:
+        return format_clock(local)
+    return format_time(local)
+
+
 def _entry_url(
     request: HttpRequest, conf: Conference, now: datetime.datetime
 ) -> str | None:
@@ -144,19 +159,20 @@ def _context(request: HttpRequest, conf: Conference, token: str) -> dict[str, ob
         }
     scheduled = drawings.filter(status=Drawing.Status.SCHEDULED)
     upcoming = scheduled.order_by("scheduled_at").first()
+    only_drawing = scheduled.count() == 1
     entry_count = Entrant.objects.filter(conference=conf).count()
     label = ""
     countdown = None
     entry_url = None
     if upcoming is not None:
-        label = format_time(to_local(upcoming.scheduled_at, conf.time_zone))
+        label = _when(conf, upcoming.scheduled_at, now, only=only_drawing)
         countdown = _countdown(upcoming.scheduled_at, now)
         entry_url = _entry_url(request, conf, now)
     return {
         **context,
         "mode": "idle",
         "next_label": label,
-        "only_drawing": scheduled.count() == 1,
+        "only_drawing": only_drawing,
         "countdown": countdown,
         "entry_qr": qr_svg(entry_url) if entry_url else "",
         "short_url": entry_url.split("://", 1)[-1] if entry_url else "",
