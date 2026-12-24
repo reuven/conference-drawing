@@ -445,9 +445,11 @@ done
 export UV_PYTHON_INSTALL_DIR="$APP_DIR/python" UV_CACHE_DIR="$APP_DIR/.cache/uv"
 export UV_PYTHON_PREFERENCE=only-managed
 "$uv" venv --quiet --python 3.14 "$new_venv"
-"$uv" pip install --require-hashes --quiet --python "$new_venv/bin/python" \
+# Compile now, while the old release still serves: otherwise the first start
+# after the switch compiles everything, and the site is down for longer.
+"$uv" pip install --require-hashes --compile-bytecode --quiet --python "$new_venv/bin/python" \
 	-r "$release/requirements.txt"
-"$uv" pip install --no-deps --quiet --python "$new_venv/bin/python" "${wheels[0]}"
+"$uv" pip install --no-deps --compile-bytecode --quiet --python "$new_venv/bin/python" "${wheels[0]}"
 APP_VENV=$new_venv
 collected=0
 if [ "$upgrade" -eq 1 ]; then # settings exist, and the old app keeps serving
