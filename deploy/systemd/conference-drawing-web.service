@@ -17,10 +17,11 @@ Environment=CD_DB_HOST=/var/run/postgresql
 # The listening socket comes from conference-drawing-web.socket (LISTEN_FDS),
 # which sets its permissions; so no --bind here.
 # No gunicorn access log: request lines carry display tokens and query strings.
+# Its error log goes through the app's redaction filter.
 # No control socket: gunicorn 25+ writes it under the working directory, which
 # is read-only here, and nothing uses gunicornc.
 # gunicorn tells systemd when it is ready (Type=notify), so "start" waits.
-ExecStart=/srv/conference-drawing/venv/bin/gunicorn --workers 2 --no-control-socket conference_drawing.wsgi:application
+ExecStart=/srv/conference-drawing/venv/bin/gunicorn --workers 2 --no-control-socket --logger-class conference_drawing.gunicorn_log.RedactingLogger conference_drawing.wsgi:application
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure
 RestartSec=5

@@ -46,6 +46,7 @@ dev = [
     "pytest-timeout>=2.4.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",
+    "types-gunicorn>=27.0.1.20261224",
 ]
 
 [tool.pytest.ini_options]
