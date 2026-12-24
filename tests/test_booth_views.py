@@ -953,3 +953,27 @@ def test_confirm_page_only_while_scheduled_and_early(
     start_drawing(far, now=timezone.now(), rng=random.Random(1), early_ok=True)
     confirm = reverse("booth-confirm-start", args=[far.pk])
     assert owner.get(confirm)["Location"] == reverse("booth-drawing", args=[far.pk])
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("entries", [0, 1, 20])
+def test_conference_page_counts_entries(owner: Client, entries: int) -> None:
+    """Staff see the real number, however small; the big screen waits for 20."""
+    conf = factories.make_conference(slug="count-me")
+    factories.make_entrant(factories.make_conference(slug="another"))
+    for _ in range(entries):
+        factories.make_entrant(conf)
+    html = owner.get(reverse("booth-conference", args=["count-me"])).content.decode()
+    assert f"Entries so far: <strong>{entries}</strong>" in html
+
+
+@pytest.mark.django_db
+def test_conference_page_has_no_count_once_entrants_are_deleted(owner: Client) -> None:
+    """Zero would be wrong then; the page says how many were deleted instead."""
+    conf = factories.make_conference(slug="done")
+    conf.wrapped_up_at = timezone.now()
+    conf.deleted_entrant_count = 42
+    conf.save()
+    html = owner.get(reverse("booth-conference", args=["done"])).content.decode()
+    assert "Entries so far" not in html
+    assert "Entrants deleted (42)" in html

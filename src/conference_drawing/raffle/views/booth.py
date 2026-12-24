@@ -335,6 +335,7 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
             "conference": conf,
             "is_owner": owner,
             "drawings": drawings,
+            "entry_count": Entrant.objects.filter(conference=conf).count(),
             "page_qr": qr_svg(request.build_absolute_uri(request.path)),
             "drip_on": drip_on,
             "drip_pending": pending_count(conf) if drip_on else 0,

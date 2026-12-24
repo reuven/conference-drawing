@@ -7,7 +7,7 @@ import pytest
 from django.utils import timezone
 from playwright.sync_api import Page, expect
 
-from conference_drawing.raffle.models import Drawing, InstallSettings
+from conference_drawing.raffle.models import Drawing, InstallSettings, Prize
 from tests import factories
 from tests.e2e.conftest import CspWatch
 from tests.e2e.test_admin_forms import uncovered
@@ -117,6 +117,18 @@ SIZES = [
 ]
 
 
+def _add_cover(page: Page, drawing: Drawing) -> None:
+    """Give the drawing one prize whose picture is shaped like a book cover."""
+    prize = factories.make_prize(title="AI-Assisted Python for Nonprogrammers")
+    Prize.objects.filter(pk=prize.pk).update(image="covers/x.png")
+    factories.make_prize_line(drawing, prize=prize, quantity=10)
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="504" height="661"/>'
+    page.route(
+        "**/media/covers/x.png",
+        lambda route: route.fulfill(body=svg, content_type="image/svg+xml"),
+    )
+
+
 def _assert_nothing_to_scroll(page: Page) -> None:
     over = page.evaluate(
         "() => { const e = document.documentElement;"
@@ -127,12 +139,14 @@ def _assert_nothing_to_scroll(page: Page) -> None:
 
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("language", ["he", "en"])
+@pytest.mark.parametrize("cover", [False, True])
 def test_the_whole_display_fits_any_screen(
     desktop_page: Page,
     live_server: Any,
     transactional_db: None,
     size: tuple[int, int],
     language: str,
+    cover: bool,
 ) -> None:
     """On a 16:10 window the code fell below the bottom edge (2026-12-23)."""
     install = InstallSettings.get()
@@ -146,9 +160,11 @@ def test_the_whole_display_fits_any_screen(
     conf = factories.make_conference(
         name="ארגון בעריכה 2030", slug="hrus-2026-long-name", language=language
     )
-    factories.make_drawing(
+    drawing = factories.make_drawing(
         conf, scheduled_at=timezone.now() + datetime.timedelta(seconds=3700)
     )
+    if cover:
+        _add_cover(desktop_page, drawing)
     for _ in range(20):  # enough for the count to show: the fullest screen
         factories.make_entrant(conf)
     desktop_page.set_viewport_size({"width": size[0], "height": size[1]})
@@ -157,8 +173,38 @@ def test_the_whole_display_fits_any_screen(
         expect(desktop_page.locator(part)).to_be_in_viewport(ratio=1)
     expect(desktop_page.locator(".big")).to_have_count(2)
     expect(desktop_page.locator(".big").last).to_be_in_viewport(ratio=1)
+    if cover:
+        expect(desktop_page.locator("img.picture")).to_be_in_viewport(ratio=1)
     _assert_nothing_to_scroll(desktop_page)
     code = desktop_page.locator(".enter svg").bounding_box()
     assert code is not None
     assert code["width"] == pytest.approx(code["height"], abs=0.1)
     assert code["width"] >= min(size) * 0.27  # readable from afar
+
+
+def test_the_cover_stays_put_while_the_panel_refreshes(
+    desktop_page: Page, live_server: Any, transactional_db: None, csp_watch: CspWatch
+) -> None:
+    """A picture replaced every 2 seconds could flicker on the big screen."""
+    page = desktop_page
+    conf = factories.make_conference()
+    at = timezone.now() + datetime.timedelta(seconds=3700)
+    drawing = factories.make_drawing(conf, scheduled_at=at)
+    _add_cover(page, drawing)
+    page.goto(f"{live_server.url}/display/{conf.display_token}/")
+    page.locator("img.picture").evaluate("e => { e.same = true; }")
+    for _ in range(2):
+        with page.expect_response("**/panel/**"):
+            pass
+    for _ in range(20):  # crossing 20 proves the panel really was redrawn
+        factories.make_entrant(conf)
+    expect(page.get_by_text("Entries so far")).to_be_visible()
+    cover = page.locator("img.picture")
+    assert cover.evaluate("e => e.same === true && e.naturalWidth > 0")
+    # Once the drawing opens, the winners need the room.
+    Drawing.objects.filter(pk=drawing.pk).update(
+        status=Drawing.Status.OPEN, started_at=timezone.now()
+    )
+    expect(cover).to_have_count(0)
+    expect(page.get_by_role("heading", name="Drawing now")).to_be_visible()
+    assert csp_watch.violations == []

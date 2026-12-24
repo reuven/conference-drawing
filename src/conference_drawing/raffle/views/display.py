@@ -27,10 +27,11 @@ from ..models import (
     Entrant,
     InstallSettings,
     Pick,
+    Prize,
     PrizeLine,
 )
 from ..qr import qr_svg
-from ..schedule import format_clock, format_time
+from ..schedule import format_clock, format_time, prizes_in
 from ..timezones import to_local
 
 RECENT = datetime.timedelta(minutes=30)
@@ -111,19 +112,22 @@ def _countdown(
     }
 
 
-def _when(
-    conf: Conference,
-    starts_at: datetime.datetime,
-    now: datetime.datetime,
-    *,
-    only: bool,
-) -> str:
-    """When the drawing is: the hour alone if the day can only be today."""
-    local = to_local(starts_at, conf.time_zone)
+def _can_only_be_today(
+    conf: Conference, local: datetime.datetime, now: datetime.datetime
+) -> bool:
+    """True when naming the day adds nothing: a one-day conference, today."""
     today = timezone.localdate(now, timezone=ZoneInfo(conf.time_zone))
-    if only and conf.starts_on == conf.ends_on and local.date() == today:
-        return format_clock(local)
-    return format_time(local)
+    return conf.starts_on == conf.ends_on and local.date() == today
+
+
+def _picture(drawing: Drawing) -> Prize | None:
+    """The prize to picture: the drawing's only one, if it has a picture.
+
+    One picture fits beside the entry code; choosing among several would
+    favor one prize over the others.
+    """
+    prizes = prizes_in(Drawing.objects.filter(pk=drawing.pk))
+    return prizes[0] if len(prizes) == 1 and prizes[0].image else None
 
 
 def _entry_url(
@@ -162,16 +166,23 @@ def _context(request: HttpRequest, conf: Conference, token: str) -> dict[str, ob
     only_drawing = scheduled.count() == 1
     entry_count = Entrant.objects.filter(conference=conf).count()
     label = ""
+    hour_only = False
+    picture = None
     countdown = None
     entry_url = None
     if upcoming is not None:
-        label = _when(conf, upcoming.scheduled_at, now, only=only_drawing)
+        local = to_local(upcoming.scheduled_at, conf.time_zone)
+        hour_only = only_drawing and _can_only_be_today(conf, local, now)
+        label = format_clock(local) if hour_only else format_time(local)
+        picture = _picture(upcoming)
         countdown = _countdown(upcoming.scheduled_at, now)
         entry_url = _entry_url(request, conf, now)
     return {
         **context,
         "mode": "idle",
         "next_label": label,
+        "hour_only": hour_only,
+        "picture": picture,
         "only_drawing": only_drawing,
         "countdown": countdown,
         "entry_qr": qr_svg(entry_url) if entry_url else "",
