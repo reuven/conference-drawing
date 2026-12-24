@@ -397,3 +397,12 @@ def test_picture_is_the_next_drawings(
     html = _panel(client, conference)
     assert "covers/next.png" in html
     assert "covers/later.png" not in html
+
+
+def test_idle_panel_leaves_out_the_conference_name(
+    client: Client, conference: Conference
+) -> None:
+    """People at the booth know where they are; the space goes to the code."""
+    html = _panel(client, conference)
+    assert "<h1" not in html
+    assert conference.name not in html

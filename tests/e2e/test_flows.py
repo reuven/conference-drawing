@@ -72,7 +72,7 @@ def test_display_updates_after_drawing(
 ) -> None:
     desktop_page.goto(f"{live_server.url}/display/{conference.display_token}/")
     panel = desktop_page.locator("#panel")
-    expect(panel.get_by_role("heading", name=conference.name)).to_be_visible()
+    expect(panel.get_by_text("Scan to enter")).to_be_visible()
     expect(panel.get_by_text("Entries so far")).to_have_count(0)  # only six
     expect(panel.get_by_role("heading", name="Drawing now")).not_to_be_visible()
 
