@@ -60,7 +60,8 @@ swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
 
-Then install Caddy from its official apt repository:
+Then install Caddy, version 2.11 or later, from its official apt repository
+(Ubuntu's own package is older and can't rotate logs by time):
 
 ```sh
 apt install --yes debian-keyring debian-archive-keyring apt-transport-https curl
@@ -435,8 +436,8 @@ The systemd units run with a small set of powers:
 - Caddy keeps an access log for this site in
   `/var/log/caddy/conference-drawing.access.log`. It records each visitor's IP
   address and the page they asked for, with display tokens replaced by
-  `REDACTED`, query strings dropped, and no headers. It is rotated and kept
-  for up to 14 days, also after you delete entrants.
+  `REDACTED`, query strings dropped, and no headers. It is rotated daily and
+  each visit is gone within 14 days, also after you delete entrants.
 - Django's security errors are logged at WARNING. If you ever set `ADMINS`,
   they are still not emailed.
 
