@@ -268,6 +268,11 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
       won't use it ("Show a page", or inheriting a site mode that shows one)
       (Reuven, 2026-12-23: hrus-2026 had the URL saved and no redirect).
 
+## Next release
+
+- [x] Site icon: a simpler, tilted ticket (Reuven chose it, 2026-12-24)
+- [ ] Released and deployed
+
 ## Ideas from the HR conference booth (Reuven, Thu 2026-12-24)
 
 To consider, not agreed: each needs a design conversation before any code.
@@ -300,6 +305,18 @@ To consider, not agreed: each needs a design conversation before any code.
       - two phones at once must never win the same last item; the server picks
         and the wheel only shows it
       - the rules for games of chance where it's used, before an expensive prize
+      Suggested design (Claude, 2026-12-24; Reuven is thinking it over):
+      - everyone wins something at once, from a base prize that can't run out
+      - mid-size prizes released at secret moments spread over the day, each
+        won by the next person to spin; no guessing attendance to set odds
+      - every spin also enters an end-of-day drawing for the grand prize, whose
+        winner is emailed, so it stays winnable until closing
+      Reuven's possible prizes; the point is a variety:
+      - digital: ebook coupons; Bamboo Weekly or LernerPython subscriptions of
+        different lengths
+      - physical: copies of the books, T-shirts, hats, bags, water bottles,
+        USB cables
+      - grand prize: a day-long course of the winner's choice for their company
 
 ## Open-source release
 
