@@ -79,9 +79,12 @@ def schedule_context(conference: Conference) -> dict[str, object]:
     """Drawing times (in the conference's zone) and prizes for entry/thanks pages.
 
     `drawing_count` lets the templates say "The drawing is at" for one drawing
-    and "Drawings at" for more.
+    and "Drawings at" for more. Only drawings that haven't started are listed:
+    starting one closes it to new entries. `too_late` is true once the last
+    one has started; the pages then say who is in it, in words that hold for
+    early and late entrants alike, since the page can't tell them apart.
     """
-    drawings = upcoming_drawings(conference)
+    drawings = upcoming_drawings(conference).filter(status=Drawing.Status.SCHEDULED)
     times = [
         format_time(to_local(when, conference.time_zone))
         for when in drawings.values_list("scheduled_at", flat=True)
@@ -90,6 +93,10 @@ def schedule_context(conference: Conference) -> dict[str, object]:
         "conference": conference,
         "drawing_times": list_join(times),
         "drawing_count": len(times),
+        "too_late": not times
+        and Drawing.objects.filter(conference=conference)
+        .exclude(status=Drawing.Status.SCHEDULED)
+        .exists(),
         "prizes": prizes_in(drawings),
         "must_be_present": must_be_present(drawings),
     }

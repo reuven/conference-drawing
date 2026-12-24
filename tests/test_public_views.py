@@ -133,6 +133,53 @@ def test_thanks_page_repeats_must_be_present_line(
     ) in html
 
 
+TOO_LATE = (
+    "The last drawing has already started. "
+    "Only people who entered before then are in it."
+)
+
+
+@pytest.mark.parametrize("status", [Drawing.Status.OPEN, Drawing.Status.FINISHED])
+def test_after_the_last_drawing_starts_no_page_promises_a_chance(
+    client: Client,
+    conference: Conference,
+    drawing_factory: Callable[..., Drawing],
+    status: Drawing.Status,
+) -> None:
+    make_prize_line(
+        drawing_factory(
+            conference, scheduled_at=DRAW_AT, started_at=DRAW_AT, status=status
+        )
+    )
+    thanks = client.get(reverse("thanks", args=[conference.slug])).content.decode()
+    entry = client.get(reverse("entry", args=[conference.slug])).content.decode()
+    for html in (thanks, entry):
+        assert TOO_LATE in html
+        assert "Tue 2:00 PM" not in html
+    assert THANKS not in thanks
+    assert "Thanks — we have your entry." in thanks
+    assert "Enter to win a prize." not in entry
+
+
+def test_an_open_drawing_is_left_out_while_another_is_still_to_come(
+    client: Client, conference: Conference, drawing_factory: Callable[..., Drawing]
+) -> None:
+    make_prize_line(
+        drawing_factory(
+            conference,
+            scheduled_at=DRAW_AT,
+            started_at=DRAW_AT,
+            status=Drawing.Status.OPEN,
+        )
+    )
+    later = DRAW_AT + datetime.timedelta(hours=1)
+    make_prize_line(drawing_factory(conference, scheduled_at=later))
+    html = client.get(reverse("thanks", args=[conference.slug])).content.decode()
+    assert THANKS in html
+    assert TOO_LATE not in html
+    assert "The drawing is at Tue 3:00 PM at Booth 12." in html
+
+
 def test_valid_post_creates_entrant_and_redirects_to_thanks(
     client: Client, conference: Conference
 ) -> None:

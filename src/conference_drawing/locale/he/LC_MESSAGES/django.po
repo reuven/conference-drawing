@@ -233,3 +233,18 @@ msgstr "אפשר להזין עד %(max)d תווים."
 
 msgid "Remove line breaks and invisible or control characters."
 msgstr "יש להסיר מעברי שורה, תווים בלתי נראים ותווי בקרה."
+
+msgid "The last drawing has already started. Only people who entered before then are in it."
+msgstr "ההגרלה האחרונה כבר התחילה. רק מי שנרשמו לפני כן משתתפים בה."
+
+msgid "Thanks — we have your entry."
+msgstr "תודה – ההרשמה שלכם התקבלה."
+
+msgid "Cookies are blocked"
+msgstr "העוגיות חסומות"
+
+msgid "Your browser didn't keep a cookie this page needs. Allow cookies for this site, or open the page in your usual browser, and try again."
+msgstr "הדפדפן לא שמר עוגייה (cookie) שהעמוד הזה צריך. אפשרו עוגיות באתר הזה, או פתחו את העמוד בדפדפן הרגיל שלכם, ונסו שוב."
+
+msgid "Try again"
+msgstr "נסו שוב"

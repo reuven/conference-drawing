@@ -2,6 +2,6 @@
 {% load i18n %}
 {% block title %}{% translate "Thanks" %}{% endblock %}
 {% block content %}
-<h1>{% translate "Thanks — you're in the drawing." %}</h1>
+<h1>{% if too_late %}{% translate "Thanks — we have your entry." %}{% else %}{% translate "Thanks — you're in the drawing." %}{% endif %}</h1>
 {% include "raffle/_schedule.html" %}
 {% endblock %}
