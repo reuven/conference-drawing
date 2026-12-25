@@ -347,7 +347,8 @@ To consider, not agreed: each needs a design conversation before any code.
       Agreed with Reuven, 2026-12-25; Drip becomes optional.
       - [x] Built on `release/v0.7.0`, with docs/email-setup.md
       - [ ] Reuven puts the mail account in `.env` (`CD_MAIL_*`)
-      - [ ] Merge, tag and deploy (Reuven's go-ahead)
+      - [x] Merged, tagged and deployed 2026-12-25; sends nothing until `CD_MAIL_*`
+            is in `.env` and `up.sh` has run again
       - [ ] "Send me a test email" from the live site, and check both arrive
 
 ## Open-source release
