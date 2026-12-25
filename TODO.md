@@ -325,8 +325,8 @@ To consider, not agreed: each needs a design conversation before any code.
         drawing, but `eligible_entrant_ids` leaves out earlier winners, so this
         drawing must let them in. The winner is told by email and has a set
         time to accept, in days and hours, chosen by the organizer; after that
-        the prize goes to someone else (Reuven, 2026-12-25). To settle:
-        whether the next winner is drawn automatically or by the organizer
+        the app tells the organizer, who draws the next winner; it never
+        redraws by itself (Reuven, 2026-12-25)
       Reuven's possible prizes; the point is a variety:
       - digital: ebook coupons; Bamboo Weekly or LernerPython subscriptions of
         different lengths
