@@ -352,7 +352,9 @@ To consider, not agreed: each needs a design conversation before any code.
 
 ## Open-source release
 
-Before the repository goes public (agreed with Reuven, 2026-12-23):
+Before the public announcement (agreed with Reuven, 2026-12-23). The repository
+itself is already public (checked 2026-12-25); a first search of its history
+found no API keys, private keys or passwords.
 
 - [ ] Scan the whole Git history, every branch and tag, for secrets and
       personal details; publishing exposes old commits too. Decide with Reuven
@@ -366,6 +368,9 @@ Before the repository goes public (agreed with Reuven, 2026-12-23):
 - [ ] Install on a fresh server by following only the written instructions,
       done by someone other than Reuven.
 - [ ] The setup page is finished, and no security alert is open.
+
+Paid hosting (Reuven, 2026-12-25): the app stays open source with every
+feature. The paid plan is the same app, hosted, for a monthly or annual fee.
 
 After the launch, or whenever ready:
 
