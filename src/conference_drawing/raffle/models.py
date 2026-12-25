@@ -25,6 +25,7 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 
+from .mail.template import check_template
 from .text import lenient_email_key, normalize_email, validate_single_line_label
 from .timezones import time_zone_choices
 
@@ -44,6 +45,14 @@ from .validators import (
 from .validators import (
     validate_redirect_url as validate_redirect_url,
 )
+
+# The owner's email wording, and the word each text can't do without.
+_EMAIL_TEXTS = {
+    "digital_subject": "",
+    "digital_body": "code",
+    "booth_subject": "",
+    "booth_body": "deadline",
+}
 
 DEFAULT_FOLLOWUP_ACK_TEXT = "Entering means one follow-up email after the conference."
 
@@ -531,6 +540,11 @@ class Conference(models.Model):
                 'Drip can\'t email the winners while "Use Drip" is off. '
                 "Choose another sender, or turn it on."
             )
+        for field, required in _EMAIL_TEXTS.items():
+            try:
+                check_template(getattr(self, field), required=required)
+            except ValidationError as exc:
+                errors[field] = exc.messages[0]
         if self.after_mode == AfterMode.REDIRECT and not self.after_redirect_url:
             # Read-only lookup: clean() must not create the site row.
             site_url = (
@@ -772,6 +786,14 @@ class Pick(models.Model):
     def clean(self) -> None:
         if self.prize_line_id and self.slot and self.slot > self.prize_line.quantity:
             raise ValidationError({"slot": "The slot exceeds the prize quantity."})
+
+    @property
+    def code(self) -> str:
+        """The winner's code: this pick's own, else its line's shared one, else ""."""
+        own = CouponCode.objects.filter(pick=self).values_list("code", flat=True)
+        line = self.prize_line
+        shared = line.shared_code if line.code_mode == line.CodeMode.SHARED else ""
+        return own.first() or shared
 
 
 class CouponCode(models.Model):
