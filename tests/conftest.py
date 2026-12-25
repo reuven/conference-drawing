@@ -183,3 +183,14 @@ def entrant_factory(db: None) -> Callable[..., Entrant]:
 @pytest.fixture
 def pick_factory(db: None) -> Callable[..., Pick]:
     return factories.make_pick
+
+
+@pytest.fixture(autouse=True)
+def _no_real_accounts(settings: Any) -> None:
+    """Blank the developer's own Drip and mail accounts, which live in `.env`.
+
+    A test that wants one sets a fake; none can write to a real person.
+    """
+    for name in dir(django_settings):
+        if name.startswith(("DRIP_", "MAIL_")):
+            setattr(settings, name, "")
