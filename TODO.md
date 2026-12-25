@@ -305,7 +305,10 @@ To consider, not agreed: each needs a design conversation before any code.
       - one spin each: a made-up email address must not buy another, which
         matters far more when the prize is immediate
       - handing over a physical prize: the phone shows what was won, staff
-        mark it given, and a screenshot can't collect it twice
+        mark it given, and a screenshot can't collect it twice. Both sides see
+        it (Reuven, 2026-12-25): the winner's phone shows the prize and a short
+        code, then "Collected"; the operator's control panel lists prizes to
+        hand over, with the same codes
       - two phones at once must never win the same last item; the server picks
         and the wheel only shows it
       - the rules for games of chance where it's used, before an expensive prize
