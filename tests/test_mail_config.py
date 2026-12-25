@@ -145,3 +145,10 @@ def test_manage_check_runs_the_mail_check(mail: Any) -> None:
 
     mail.MAIL_HOST = ""
     assert "conference_drawing.E003" in {m.id for m in run_checks()}
+
+
+def test_the_empty_mailers_setting_is_not_reported() -> None:
+    """It's on purpose; the worker logged Django's advice at every start."""
+    from django.core.checks import run_checks
+
+    assert [m.id for m in run_checks() if not m.is_silenced()] == []
