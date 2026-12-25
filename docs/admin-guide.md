@@ -30,7 +30,7 @@ In the admin, open **Install settings**:
   Leave it blank and the Hebrew page shows the note above instead.
 - **Followup ack text**: the required checkbox on the entry form (by default
   "Entering means one follow-up email after the conference."). A conference
-  can use its own text instead ([see below](#language-wording-and-drip)).
+  can use its own text instead ([see below](#language-wording-and-email)).
 - **Newsletter checkbox text**: the optional newsletter opt-in checkbox on
   the form, in your own words. It starts blank, and while it is blank (or
   only spaces) the form shows no newsletter checkbox at all. A conference can
@@ -71,9 +71,9 @@ Add a conference:
   line. Excluded people can enter (handy for testing the form) but never win
   and are never sent to Drip.
 
-#### Language, wording and Drip
+#### Language, wording and email
 
-Each conference has a **Language, wording and Drip** section:
+Each conference has a **Language, wording and email** section:
 
 - **Language**: English (the default) or Hebrew. The conference's entry form
   and the pages around it start in this language
@@ -87,12 +87,24 @@ Each conference has a **Language, wording and Drip** section:
   wording in **Newsletter checkbox text** just below; with the other two,
   leave that field empty.
 - **Use Drip** (ticked by default). Untick it to send nothing to Drip for
-  this conference, even when Drip is set up for the install. Digital codes
-  then show on the booth page (they are always in the CSV), so you hand them
-  out yourself, and wrap-up sends no one. If you untick it after jobs were
+  this conference, even when Drip is set up for the install: wrap-up sends no
+  one, and Drip can't email the winners. If you untick it after jobs were
   queued, those jobs are not sent: the worker marks them failed (as
   "DripOff"). Ticking it again doesn't send them by itself; tap **Retry
   failed** on the booth page if you do want them sent.
+- **Who emails the winners**: **This app** (it needs a
+  [mail account](email-setup.md)), **Drip**, or **Nobody**. If the one you
+  choose isn't set up, or you choose Nobody, digital codes show on the booth
+  page for you to hand out; they are always in the CSV too. Unless you choose
+  Nobody, the entry form's required checkbox also says "If you win, we'll email
+  you about your prize."
+- **Subject and text of the two emails**, used only by **This app**. Leave
+  them blank for the built-in wording, in the conference's language. In your
+  own, these words are filled in: `{name}` (the first name), `{prize}`,
+  `{code}`, `{link}`, `{conference}`, `{booth}` (the booth location) and
+  `{deadline}`. The digital-prize text must include `{code}`, and the
+  come-to-the-booth text `{deadline}`. Every email ends by saying why the
+  person got it.
 
 The entry form records the exact checkbox wording each person saw, so
 changing these texts later doesn't change what earlier entrants agreed to.
@@ -120,7 +132,7 @@ it one or more **prize lines**, each a prize, a quantity, and a kind:
   URL (which may contain `{code}`) and either a pool of unique codes, pasted
   one per line, or one shared code. The app won't start a drawing whose pool
   has fewer unused codes than the quantity. Digital winners needn't be
-  present: Drip emails them.
+  present: they are emailed (see **Who emails the winners** above).
 
 ### 4. The flyer
 
@@ -153,7 +165,9 @@ computer, the conference's page has a QR code that opens it on your phone.
 
 1. When a drawing's time comes, open it and tap **Start drawing**. The app
    picks the winners at random from everyone eligible.
-2. **Digital** winners are announced at once and emailed through Drip.
+2. **Digital** winners are announced at once and emailed. Each one shows
+   whether the email was sent; if it wasn't, the code shows so you can hand it
+   out.
 3. For each **physical** pick, call the name. Tap **Claimed** if the person is
    there, or **Not here** to draw a replacement straight away.
 4. A mis-tap can be undone while the drawing is open, or after the claim that
@@ -161,6 +175,17 @@ computer, the conference's page has a QR code that opens it on your phone.
    drawing yourself or after wrap-up.
 5. Tap **Close drawing** when every copy is claimed, or when you decide to
    stop.
+
+**When the winner isn't there but you'd rather wait.** If this app emails the
+winners, tap **Email winner** instead of **Not here**, and choose a time to
+come by. The page then shows the time they were asked to come by, and "Time's
+up" once it passes. Nothing is redrawn by itself: tap **Claimed** when they come, or **Not
+here** to draw someone else.
+
+You can close a drawing while emailed winners are still on their way, and start
+the next one. Those prizes are listed under **Prizes waiting** on the
+conference's page. Mark each one before you wrap up. Someone with a prize
+waiting can't win another in the meantime.
 
 Who can be picked:
 
@@ -189,9 +214,10 @@ To let someone else run drawings on their own phone:
    `/booth/login/` and see only the conferences you listed them on.
 
 A helper can open the conference's booth page, the booth display link and the
-flyer; start and close drawings; and tap **Claimed**, **Not here**, or undo.
-They can't see or use **Download CSV**, **Wrap up**, **Delete entrants**, or
-the Drip status and **Retry failed**, and those addresses show them "not
+flyer; start and close drawings; and tap **Claimed**, **Not here**, **Email
+winner**, or undo. They can't see or use **Download CSV**, **Wrap up**, **Delete
+entrants**, **Send me a test email**, or the sending status and **Retry
+failed**, and those addresses show them "not
 found". Only you, as a superuser, can.
 
 A helper can start a drawing from 15 minutes before its scheduled time. You,
@@ -244,7 +270,7 @@ accounts to the **Helpers** list of every conference they should work on
 2. **Export.** Tap **Download CSV**. It holds names, emails, answers, entry
    times, what each person won, and the consent timestamps. It is personal
    data: keep it somewhere private.
-3. **Delete (optional).** Once Drip has everything (no jobs pending),
+3. **Delete (optional).** Once everything is sent (nothing pending),
    **Delete entrants** removes the conference's personal data and keeps the
    drawings, prizes, and counts. Nothing deletes entrants for you: entrants
    you keep stay in the install, under their own conference.
@@ -326,17 +352,22 @@ new person.
 - **What goes to Drip, and when.** Nothing goes to Drip for a conference
   with **Use Drip** unticked. Otherwise, nothing goes to Drip while people
   enter.
-  When a digital prize is drawn, the winner's email gets a `Won raffle prize`
+  When a digital prize is drawn and Drip emails the winners, the winner's
+  email gets a `Won raffle prize`
   event with the prize title, code, prize URL, and conference name. At wrap-up
   every entrant, except those on your exclusion list, becomes a Drip
   subscriber (email and first name, never a subscription status) with the
   conference's tags, plus an `Entered raffle` event holding the conference
   name and their answers. Only people who ticked the newsletter box carry an
-  EU consent grant, with the exact wording they saw. Physical-prize winners
-  get no email from the app. Details: [Setting up Drip](drip-setup.md).
+  EU consent grant, with the exact wording they saw. Details:
+  [Setting up Drip](drip-setup.md).
+- **What goes through your mail account.** Only when this app emails the
+  winners: one email per digital prize, and one per **Email winner** tap, to
+  the winner alone. Your mail provider handles them, and may keep a copy in the
+  Sent folder. The app keeps no copy of the text.
 - **Deleting.** "Delete entrants" removes every entrant of the conference, and
   with them their picks, the admin-history rows about them, and any failed
-  Drip jobs; the remaining Drip jobs keep a row but lose their contents. It
+  Drip or email jobs; the remaining jobs keep a row but lose their contents. It
   also empties the rate-limit cache, whose keys are hashes of visitors' IP
   addresses and sign-in names; otherwise each key expires but its row can
   stay in the table until overwritten. Emptying it also resets every
@@ -347,7 +378,7 @@ new person.
   table stays locked for more than 5 seconds, and even when it runs, the
   database's write-ahead log files can still hold the rows until they are
   recycled, and older snapshots hold them until they age out (next point). It
-  does not touch Drip: what is in Drip is managed in Drip. The drawings,
+  does not touch Drip or your mail account's Sent folder. The drawings,
   prizes, and counts stay.
 - **Backups still hold what you deleted.** Anything saved **before** a
   deletion still contains the deleted people until it ages out or you delete
