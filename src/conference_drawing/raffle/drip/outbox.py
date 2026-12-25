@@ -20,7 +20,7 @@ Email to winners uses the same table and the same cycle in a lane of its own
 
 import datetime
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -143,18 +143,27 @@ def enqueue_won_prize(pick: Pick, *, now: datetime.datetime) -> OutboxJob | None
     return enqueue(conference, OutboxJob.Kind.EVENT, payload, now=now)
 
 
-def pending_count(conference: Conference | None = None) -> int:
+ALL_KINDS = tuple(OutboxJob.Kind)
+
+
+def pending_count(
+    conference: Conference | None = None,
+    *,
+    kinds: Collection[OutboxJob.Kind] = ALL_KINDS,
+) -> int:
     """Count jobs still waiting to be sent, for one conference or all."""
-    return _count(OutboxJob.Status.PENDING, conference)
+    pending = OutboxJob.objects.filter(status=OutboxJob.Status.PENDING)
+    return _of(pending, conference).filter(kind__in=kinds).count()
 
 
-def failed_count(conference: Conference | None = None) -> int:
+def failed_count(
+    conference: Conference | None = None,
+    *,
+    kinds: Collection[OutboxJob.Kind] = ALL_KINDS,
+) -> int:
     """Count jobs that gave up and could be retried, for one conference or all."""
-    return _worth_retrying(_of(OutboxJob.objects.all(), conference)).count()
-
-
-def _count(status: OutboxJob.Status, conference: Conference | None) -> int:
-    return _of(OutboxJob.objects.filter(status=status), conference).count()
+    jobs = _worth_retrying(_of(OutboxJob.objects.all(), conference))
+    return jobs.filter(kind__in=kinds).count()
 
 
 def _of(

@@ -77,6 +77,16 @@ def enqueue_test(
     ]
 
 
+def waiting_count(conference: Conference) -> int:
+    """Count winners' emails not sent yet; the owner's tests don't count."""
+    return OutboxJob.objects.filter(
+        conference=conference,
+        kind=_MAIL,
+        status=OutboxJob.Status.PENDING,
+        payload__email__in=[DIGITAL, BOOTH],
+    ).count()
+
+
 def _test_email(job: OutboxJob, *, now: datetime.datetime) -> tuple[str, Rendered]:
     address = (
         User.objects.filter(pk=job.payload["user"])

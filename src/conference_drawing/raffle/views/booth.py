@@ -47,7 +47,16 @@ from ..draw import (
     undo_rule,
 )
 from ..drip.config import drip_for
-from ..drip.outbox import enqueue_won_prize, failed_count, pending_count, requeue_failed
+from ..drip.outbox import (
+    DRIP,
+    enqueue_won_prize,
+    failed_count,
+    pending_count,
+    requeue_failed,
+)
+from ..mail import queue
+from ..mail.sender import winner_sender
+from ..mail.state import MailState, failure_reason, mail_state
 from ..models import (
     AuditEvent,
     Conference,
@@ -71,8 +80,15 @@ def _rng() -> random.Random:
 
 
 def _enqueue(pick: Pick, now: datetime.datetime) -> None:
-    """Hand a digital pick to the Drip outbox inside the drawing's transaction."""
-    enqueue_won_prize(pick, now=now)
+    """Queue a digital winner's email with the conference's one sender, if any.
+
+    Runs inside the drawing's transaction, and only writes a row.
+    """
+    sender = winner_sender(pick.prize_line.drawing.conference)
+    if sender == Conference.WinnerEmail.APP:
+        queue.enqueue_digital(pick, now=now)
+    elif sender == Conference.WinnerEmail.DRIP:
+        enqueue_won_prize(pick, now=now)
 
 
 @dataclass
@@ -83,6 +99,8 @@ class RowView:
     can_undo: bool
     code: str = ""
     url: str = ""
+    mail: MailState = ""
+    mail_problem: str = ""
 
 
 @dataclass
@@ -93,6 +111,11 @@ class SlotView:
     number: int
     rows: list[RowView] = field(default_factory=list)
     exhausted: bool = False
+
+    @property
+    def sending(self) -> bool:
+        """Whether an email is on its way, so the page should look again soon."""
+        return any(row.mail == "sending" for row in self.rows)
 
 
 @dataclass
@@ -199,10 +222,20 @@ def _row(
     *,
     can_undo: bool,
     codes: dict[int, str],
-    show_codes: bool,
+    sender: Conference.WinnerEmail,
+    job: OutboxJob | None,
+    now: datetime.datetime,
 ) -> RowView:
-    row = RowView(pick=pick, can_undo=can_undo)
-    if show_codes and pick.status == Pick.Status.DIGITAL:
+    """Describe one pick; a digital code shows only if no email carries it."""
+    row = RowView(pick=pick, can_undo=can_undo, mail=mail_state(job, now=now))
+    if job is not None and row.mail == "failed":
+        row.mail_problem = failure_reason(job)
+    show_code = (
+        sender == Conference.WinnerEmail.NOBODY
+        or row.mail == "failed"
+        or (sender == Conference.WinnerEmail.APP and row.mail == "")
+    )
+    if show_code and pick.status == Pick.Status.DIGITAL:
         shared = line.shared_code if line.code_mode == PrizeLine.CodeMode.SHARED else ""
         row.code = codes.get(pick.pk) or shared
         if row.code and line.url_template:
@@ -212,7 +245,8 @@ def _row(
 
 def _build(drawing: Drawing) -> list[LineView]:
     """Read the drawing's lines, copies and picks fresh from the database."""
-    show_codes = drip_for(drawing.conference) is None
+    now = timezone.now()
+    sender = winner_sender(drawing.conference)
     lines = PrizeLine.objects.filter(drawing=drawing).select_related("prize")
     picks = list(
         Pick.objects.filter(prize_line__drawing=drawing)
@@ -225,6 +259,10 @@ def _build(drawing: Drawing) -> list[LineView]:
             "pick_id", "code"
         )
     )
+    emails = OutboxJob.objects.filter(
+        kind=OutboxJob.Kind.MAIL, pick__prize_line__drawing=drawing
+    )
+    newest_email = {job.pick_id: job for job in emails.order_by("pk")}
     replacement_of = {p.replaces_id: p for p in picks if p.replaces_id is not None}
     rule = undo_rule(drawing)
     started = drawing.status != Drawing.Status.SCHEDULED
@@ -248,7 +286,9 @@ def _build(drawing: Drawing) -> list[LineView]:
                             line,
                             can_undo=rule.can_undo(p, replacement_of.get(p.pk)),
                             codes=codes,
-                            show_codes=show_codes,
+                            sender=sender,
+                            job=newest_email.get(p.pk),
+                            now=now,
                         )
                         for p in slot_picks
                     ],
@@ -320,6 +360,7 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
     conf = conference_or_404(request.user, slug)
     rows = list(Drawing.objects.filter(conference=conf).select_related("conference"))
     drip_on = drip_for(conf) is not None
+    mail_on = winner_sender(conf) == Conference.WinnerEmail.APP
     owner = is_owner(request.user)
     extra: dict[str, Any] = {}
     if owner:
@@ -339,8 +380,13 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
             "entry_count": Entrant.objects.filter(conference=conf).count(),
             "page_qr": qr_svg(request.build_absolute_uri(request.path)),
             "drip_on": drip_on,
-            "drip_pending": pending_count(conf) if drip_on else 0,
-            "drip_failed": failed_count(conf) if drip_on else 0,
+            "drip_pending": pending_count(conf, kinds=DRIP.kinds) if drip_on else 0,
+            "drip_failed": failed_count(conf, kinds=DRIP.kinds) if drip_on else 0,
+            "mail_on": mail_on,
+            "mail_pending": queue.waiting_count(conf) if mail_on else 0,
+            "mail_failed": failed_count(conf, kinds=(OutboxJob.Kind.MAIL,))
+            if mail_on
+            else 0,
         },
     )
 
@@ -348,14 +394,18 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
 @login_required
 @require_POST
 def retry_failed(request: HttpRequest, slug: str) -> HttpResponse:
-    """Requeue this conference's failed Drip jobs; 404 when Drip isn't in use."""
+    """Requeue this conference's failed Drip calls and emails.
+
+    404 when it uses neither.
+    """
     conf = conference_or_404(request.user, slug, owner_only=True)
-    if drip_for(conf) is None:
+    app = winner_sender(conf) == Conference.WinnerEmail.APP
+    if drip_for(conf) is None and not app:
         raise Http404
     count = requeue_failed(
         OutboxJob.objects.filter(conference=conf), now=timezone.now()
     )
-    messages.success(request, f"Requeued {count} failed Drip job(s).")
+    messages.success(request, f"Requeued {count} failed job(s).")
     return HttpResponseRedirect(reverse("booth-conference", args=[conf.slug]))
 
 
@@ -429,16 +479,23 @@ def delete_entrants_page(request: HttpRequest, slug: str) -> HttpResponse:
     )
 
 
-@login_required
+@_htmx_login_required(drawing_route=True)
 @require_GET
+@_refresh_on_404
 def drawing_page(request: HttpRequest, pk: int) -> HttpResponse:
-    """Show one drawing: Start when scheduled, copies and buttons while open."""
+    """Show one drawing: Start when scheduled, copies and buttons while open.
+
+    A copy with an email on its way fetches this page every few seconds and
+    swaps in its own rows.
+    """
     obj = drawing_or_404(request.user, pk)
+    lines = _build(obj)
     context = {
         **_status_context(obj),
         "when": _local_label(obj),
         "start_time": _local_time(obj),
-        "lines": _build(obj),
+        "lines": lines,
+        "sending": any(slot.sending for line in lines for slot in line.slots),
     }
     return render(request, "raffle/booth/drawing.html", context)
 

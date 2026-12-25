@@ -1,4 +1,5 @@
-<div class="slot" id="slot-{{ slot.line.pk }}-{{ slot.number }}">
+<div class="slot" id="slot-{{ slot.line.pk }}-{{ slot.number }}"{% if slot.sending %}
+     hx-get="{% url 'booth-drawing' drawing.pk %}" hx-trigger="every 5s" hx-select="#slot-{{ slot.line.pk }}-{{ slot.number }}" hx-swap="outerHTML"{% endif %}>
   {% for row in slot.rows %}
   <div class="pick pick-{{ row.pick.status }}" id="pick-{{ row.pick.pk }}">
     <p class="winner">
@@ -7,6 +8,9 @@
     </p>
     {% if row.code %}<p class="code">Code: <code>{{ row.code }}</code></p>{% endif %}
     {% if row.url %}<p class="code"><a href="{{ row.url }}">{{ row.url }}</a></p>{% endif %}
+    {% if row.mail == "sending" %}<p class="note" role="status">Sending email…</p>
+    {% elif row.mail == "sent" %}<p class="note">Emailed.</p>
+    {% elif row.mail == "failed" %}<p class="error">Email failed. {{ row.mail_problem }}</p>{% endif %}
     {% if row.pick.status == "pending" %}
     <form method="post" action="{% url 'booth-claim' row.pick.pk %}"
           hx-post="{% url 'booth-claim' row.pick.pk %}" hx-target="#slot-{{ slot.line.pk }}-{{ slot.number }}" hx-swap="outerHTML">

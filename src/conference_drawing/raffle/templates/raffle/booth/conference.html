@@ -1,6 +1,6 @@
 {% extends "raffle/booth/base.html" %}
 {% block title %}{{ conference.name }}{% endblock %}
-{% block head_extra %}{% if is_owner and drip_on and drip_pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block head_extra %}{% if is_owner and drip_pending or is_owner and mail_pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url 'booth-home' %}">All conferences</a></p>
 <h1>{{ conference.name }}</h1>
@@ -9,14 +9,16 @@
 <p><a href="{% url 'booth-flyer' conference.slug %}">Printable flyer</a></p>
 {% if is_owner %}<p><a href="{% url 'booth-export' conference.slug %}">Download CSV</a></p>{% endif %}
 {% for message in messages %}<p class="note" role="status">{{ message }}</p>{% endfor %}
-{% if is_owner and drip_on %}
+{% if is_owner %}{% if drip_on or mail_on %}
 <form method="post" action="{% url 'booth-retry-failed' conference.slug %}">
   {% csrf_token %}
-  <p class="note">Drip: {{ drip_pending }} pending, {{ drip_failed }} failed</p>
+  {% if mail_on %}<p class="note">Email to winners: {{ mail_pending }} waiting, {{ mail_failed }} failed</p>{% endif %}
+  {% if mail_pending %}<p class="note" role="status">Sending email. This page updates itself every few seconds.</p>{% endif %}
+  {% if drip_on %}<p class="note">Drip: {{ drip_pending }} pending, {{ drip_failed }} failed</p>{% endif %}
   {% if drip_pending %}<p class="note" role="status">Sending to Drip. This page updates itself every few seconds.</p>{% endif %}
-  {% if drip_failed %}<button class="tap" type="submit">Retry failed</button>{% endif %}
+  {% if drip_failed or mail_failed %}<button class="tap" type="submit">Retry failed</button>{% endif %}
 </form>
-{% endif %}
+{% endif %}{% endif %}
 <ul class="booth-list">
   {% for drawing, when, history_note in drawings %}
   <li>
