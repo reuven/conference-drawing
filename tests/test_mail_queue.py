@@ -21,6 +21,7 @@ from conference_drawing.raffle.mail.wording import Rendered
 from conference_drawing.raffle.management.commands import drip_worker
 from conference_drawing.raffle.models import (
     Conference,
+    Entrant,
     OutboxJob,
     Pick,
     PrizeLine,
@@ -97,6 +98,15 @@ def test_a_digital_winner_is_emailed_their_code(post: Post) -> None:
     assert (job.status, job.sent_at) == (S.SENT, NOW)
 
 
+def test_each_winner_gets_their_own_email(post: Post) -> None:
+    first, second = _pick("digital"), _pick("digital")
+    Entrant.objects.filter(pk=second.entrant_id).update(email="second@example.com")
+    queue.enqueue_digital(second, now=NOW)
+    queue.enqueue_digital(first, now=NOW)
+    assert _run().sent == 2
+    assert [to for to, _, _ in post.sent] == ["second@example.com", "dana@example.com"]
+
+
 def test_a_booth_email_names_its_deadline(post: Post) -> None:
     queue.enqueue_booth(_pick(), NOW + HOUR, now=NOW)
     assert _run().sent == 1
@@ -105,7 +115,7 @@ def test_a_booth_email_names_its_deadline(post: Post) -> None:
 
 def test_a_test_sends_both_emails_to_the_owner_only(post: Post) -> None:
     owner = User.objects.create_user("owner", email="owner@example.com")
-    conf = factories.make_conference(winner_email="nobody")
+    conf = factories.make_conference(winner_email="nobody", time_zone="UTC")
     jobs = queue.enqueue_test(conf, owner, now=NOW)
     assert [j.payload for j in jobs] == [
         {"email": "test-digital", "user": owner.pk},
@@ -113,7 +123,10 @@ def test_a_test_sends_both_emails_to_the_owner_only(post: Post) -> None:
     ]
     assert _run().sent == 2
     assert {to for to, _, _ in post.sent} == {"owner@example.com"}
-    assert all(email.subject.startswith("[Test] ") for _, email, _ in post.sent)
+    digital, booth = (email for _, email, _ in post.sent)
+    assert digital.subject == "[Test] You won a prize: Sample prize"
+    assert booth.subject == "[Test] You won! Come to the booth by 1:00 PM"
+    assert [j.pk for j in queue.latest_test(conf)] == [j.pk for j in jobs]
 
 
 def test_a_test_reports_its_first_failure_at_once(post: Post) -> None:
@@ -127,6 +140,25 @@ def test_a_test_reports_its_first_failure_at_once(post: Post) -> None:
         assert (job.status, job.last_error_class) == (S.FAILED, name)
     assert outbox.failed_count() == 0  # not a winner's email
     assert outbox.requeue_failed(OutboxJob.objects.all(), now=NOW) == 0
+
+
+def test_waiting_and_stuck_are_this_conferences_winners_only(post: Post) -> None:
+    pick = _pick("digital")
+    conf = pick.prize_line.drawing.conference
+    mine = queue.enqueue_digital(pick, now=NOW)
+    queue.enqueue_digital(_pick("digital"), now=NOW)  # another conference's
+    owner = User.objects.create_user("owner", email="owner@example.com")
+    queue.enqueue_test(conf, owner, now=NOW)
+    _drip_job(conf)
+    assert queue.waiting_count(conf) == 1
+    assert queue.stuck(conf) == []
+    far = NOW + 2 * HOUR
+    OutboxJob.objects.update(next_attempt_at=far)
+    assert queue.hurry(conf, now=NOW) == 0  # nothing has been refused yet
+    OutboxJob.objects.update(last_error_class="login")
+    assert queue.stuck(conf) == [mine]
+    assert queue.hurry(conf, now=NOW) == 1
+    assert OutboxJob.objects.get(next_attempt_at=NOW) == mine
 
 
 @pytest.mark.parametrize("gone", ["user", "address"])

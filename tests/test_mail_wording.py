@@ -99,6 +99,21 @@ def test_hebrew_emails() -> None:
     assert "הקוד שלכם: ALL\nלמימוש: https://x.example/ALL\n" in digital.body
 
 
+def test_a_hebrew_sample_is_in_hebrew_with_every_value() -> None:
+    conf = _pick(language="he").prize_line.drawing.conference
+    digital = sample_email(conf, "digital", now=NOW)
+    assert digital.subject == "[Test] זכיתם בפרס: Sample prize"
+    for value in ("Dana", "SAMPLE-CODE\n", "https://example.com/SAMPLE-CODE"):
+        assert value in digital.body
+    booth = sample_email(conf, "booth", now=NOW)
+    assert booth.subject == "[Test] זכיתם! בואו לדוכן עד 16:00"
+
+
+def test_blank_lines_after_the_owners_text_are_dropped() -> None:
+    email = compose("Hi", "  Indented\n\n\n", {"conference": "HR"})
+    assert email.body.startswith("  Indented\n\nYou're getting this")
+
+
 def test_a_name_that_is_not_safe_is_left_out() -> None:
     body = booth_email(_pick(name="{code} http://evil.example"), FOUR, now=NOW).body
     assert body.startswith("Hello,\n")

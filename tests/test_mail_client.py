@@ -69,6 +69,25 @@ def test_a_rejected_sign_in(ca: Path) -> None:
     assert (error.failure, error.retryable) == (F.LOGIN, True)
 
 
+def test_each_network_step_has_its_own_limit(
+    ca: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """And the thread never keeps the worker from stopping."""
+    from django.core.mail.backends.smtp import EmailBackend
+
+    seen: list[tuple[float | None, bool]] = []
+    real_open = EmailBackend.open
+
+    def watched(self: EmailBackend) -> bool | None:
+        seen.append((self.timeout, threading.current_thread().daemon))
+        return real_open(self)
+
+    monkeypatch.setattr(EmailBackend, "open", watched)
+    with smtp_server(ca, Inbox()) as config:
+        _send(config)
+    assert set(seen) == {(10, True)}
+
+
 def test_nothing_listening() -> None:
     error = _failure(account(free_port()))
     assert (error.failure, error.retryable) == (F.UNREACHABLE, True)
@@ -102,6 +121,7 @@ def test_a_certificate_nobody_vouches_for(
         ("MAIL", "530 5.7.0 authentication required", F.LOGIN, True),
         ("MAIL", "550 5.4.5 daily limit exceeded", F.BUSY, True),
         ("RCPT", "450 4.2.0 greylisted", F.BUSY, True),
+        ("RCPT", "500 5.5.1 what", F.REFUSED, False),
         ("RCPT", "550 5.1.1 no such user winner@example.com", F.REFUSED, False),
         ("DATA", "550 5.4.5 Daily user sending limit exceeded", F.BUSY, True),
         ("DATA", "421 4.7.0 slow down", F.BUSY, True),

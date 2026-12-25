@@ -159,6 +159,11 @@ def test_default_deadline_is_an_hour_on_at_a_quarter(
     assert default_deadline(now, "UTC") == expected
 
 
+def test_default_deadline_is_a_whole_minute() -> None:
+    now = _utc(2027, 5, 11, 12, 0).replace(second=1, microsecond=5)
+    assert default_deadline(now, "UTC") == _utc(2027, 5, 11, 13, 15)
+
+
 def test_default_deadline_rounds_on_the_local_clock() -> None:
     """Nepal is 5:45 ahead; its quarters are still quarters."""
     chosen = default_deadline(_utc(2027, 5, 11, 14, 1), "Asia/Kathmandu")
