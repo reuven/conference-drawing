@@ -347,6 +347,13 @@ class Conference(models.Model):
         NONE = "none", "No newsletter checkbox"
         OWN = "own", "This conference's own text (below)"
 
+    class WinnerEmail(models.TextChoices):
+        """Who emails the winners; see `mail.sender.winner_sender`."""
+
+        APP = "app", "This app"
+        DRIP = "drip", "Drip"
+        NOBODY = "nobody", "Nobody: show codes at the booth"
+
     name = models.CharField(max_length=200, validators=[validate_label])
     slug = models.CharField(
         max_length=60,
@@ -444,10 +451,29 @@ class Conference(models.Model):
         db_default=True,
         verbose_name="use Drip",
         help_text=(
-            "Untick to send nothing to Drip for this conference: digital codes "
-            "show at the booth and in the CSV, and wrap-up sends no one."
+            "Untick to send nothing to Drip for this conference: wrap-up sends "
+            "no one, and Drip can't email the winners."
         ),
     )
+    winner_email = models.CharField(
+        max_length=10,
+        choices=WinnerEmail,
+        default=WinnerEmail.DRIP,
+        db_default=WinnerEmail.DRIP,
+        verbose_name="who emails the winners",
+        help_text=(
+            '"This app" needs a mail account (docs/email-setup.md). If the '
+            "chosen sender isn't set up, digital codes show at the booth."
+        ),
+    )
+    digital_subject = models.CharField(
+        max_length=200, blank=True, default="", db_default=""
+    )
+    digital_body = models.TextField(blank=True, default="", db_default="")
+    booth_subject = models.CharField(
+        max_length=200, blank=True, default="", db_default=""
+    )
+    booth_body = models.TextField(blank=True, default="", db_default="")
     helpers = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,
@@ -499,6 +525,11 @@ class Conference(models.Model):
             errors["newsletter_checkbox_text"] = (
                 'This text is used only with "This conference\'s own text". '
                 "Choose that, or clear the text."
+            )
+        if self.winner_email == self.WinnerEmail.DRIP and not self.use_drip:
+            errors["winner_email"] = (
+                'Drip can\'t email the winners while "Use Drip" is off. '
+                "Choose another sender, or turn it on."
             )
         if self.after_mode == AfterMode.REDIRECT and not self.after_redirect_url:
             # Read-only lookup: clean() must not create the site row.
@@ -731,6 +762,9 @@ class Pick(models.Model):
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     marked_at = models.DateTimeField(null=True, blank=True)
+    # Set when the app emailed this winner to come to the booth by this time.
+    # The prize then waits, even after its drawing closes, until it is marked.
+    come_by = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"Pick {self.pk} (slot {self.slot})"
@@ -800,18 +834,25 @@ class AuditEvent(models.Model):
 
 
 class OutboxJob(models.Model):
-    """A queued Drip API call, retried by the worker until it succeeds or fails."""
+    """A queued Drip call or email, retried by the worker until sent or failed.
+
+    `pick` is set only on email about that pick. An email's payload holds ids,
+    never an address or a name: the worker looks those up as it sends.
+    """
 
     class Kind(models.TextChoices):
         EVENT = "event"
         SUBSCRIBERS = "subscribers"
+        MAIL = "mail"
 
     class Status(models.TextChoices):
         PENDING = "pending"
         SENT = "sent"
         FAILED = "failed"
+        SKIPPED = "skipped"  # an email nobody needs any more; not a failure
 
     conference = models.ForeignKey(Conference, on_delete=models.CASCADE)
+    pick = models.ForeignKey(Pick, null=True, blank=True, on_delete=models.SET_NULL)
     kind = models.CharField(max_length=12, choices=Kind)
     payload = models.JSONField(default=dict)
     status = models.CharField(max_length=10, choices=Status, default=Status.PENDING)
