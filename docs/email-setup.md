@@ -17,6 +17,14 @@ instead. The follow-up after a conference is always yours or Drip's to send.
 You need the server name, a username, a password and the address to send from.
 Look for "SMTP" in your mail provider's help pages.
 
+**An ordinary mailbox may refuse prize emails.** To a spam filter, a prize, a
+code and a link look like a scam. In December 2026 one provider refused the
+digital prize email as phishing, and being flagged again and again can get a
+mailbox restricted. Before a real conference, send yourself a test (step 3). If
+it's refused, stop testing with that account and use a service made for sending
+from apps. Read its rules on giveaways first, and describe these emails when
+you ask for approval.
+
 | Provider | `CD_MAIL_HOST` | `CD_MAIL_SECURITY` | Password |
 |---|---|---|---|
 | Gmail, Google Workspace | `smtp.gmail.com` | `starttls` | [An app password](https://support.google.com/accounts/answer/185833) |
@@ -74,6 +82,7 @@ a minute or so. You can do this before choosing who emails the winners.
 | The mail server rejected the username or password | An app password; the full address as the username. |
 | The mail server can't be reached | The server name and port, then "Blocked ports" below. |
 | A secure connection couldn't be made | `ssl` with port 465, or `starttls` with 587; the exact server name. |
+| The mail server refused the message or its recipient | Look up the code it shows. Code 550 5.7.1 usually means a spam filter or a rule of the provider; see step 1. |
 | The mail worker may not be running | `systemctl status conference-drawing-drip` on the server. That one worker sends email too. |
 
 **Blocked ports.** Some hosting companies block outgoing email.
