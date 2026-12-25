@@ -285,7 +285,8 @@ To consider, not agreed: each needs a design conversation before any code.
       email the physical winners: "you won; come to the booth before 16:00".
       To settle:
       - what happens at the deadline: a redraw, or the organizer decides
-      - who sends it: the app has no email of its own (Drip, or an export)
+      - who sends it: settled (Reuven, 2026-12-25), the app itself, through an
+        ordinary email account; see "The app's own email" below
       - the entry form's wording: it promises one email after the conference,
         and the signs say winners must be at the booth
 - [ ] **Instant win: everyone who comes to the booth leaves with a prize.**
@@ -330,6 +331,15 @@ To consider, not agreed: each needs a design conversation before any code.
       - physical: copies of the books, T-shirts, hats, bags, water bottles,
         USB cables
       - grand prize: a day-long course of the winner's choice for their company
+        (suggested: a winner whose employer can't accept it may swap it for
+        something personal)
+- [ ] **The app's own email, through an ordinary account (SMTP).** Agreed with
+      Reuven, 2026-12-25; both items above need it, and Drip becomes optional.
+      Settings: server, port, username, password and From address. The password
+      lives only in `.env`, never in the database, the admin or the logs. Needs
+      a "send me a test" button; sends through the existing outbox, so a failure
+      is retried and visible. To check: the account's daily sending limit
+      against the size of a conference.
 
 ## Open-source release
 
