@@ -1,6 +1,6 @@
 {% extends "raffle/booth/base.html" %}
 {% block title %}{{ conference.name }}{% endblock %}
-{% block head_extra %}{% if is_owner and drip_pending or is_owner and mail_pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block head_extra %}{% if is_owner and drip_pending or is_owner and mail_pending or test.sending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url 'booth-home' %}">All conferences</a></p>
 <h1>{{ conference.name }}</h1>
@@ -19,6 +19,16 @@
   {% if drip_failed or mail_failed %}<button class="tap" type="submit">Retry failed</button>{% endif %}
 </form>
 {% endif %}{% endif %}
+{% if can_test %}
+<form method="post" action="{% url 'booth-test-email' conference.slug %}">
+  {% csrf_token %}
+  {% if test %}
+  <p class="note">Last test: {{ test.when }}</p>
+  {% for name, result in test.results %}<p class="note" role="status">{{ name }}: {{ result }}</p>{% endfor %}
+  {% endif %}
+  <button class="tap secondary" type="submit">Send me a test email</button>
+</form>
+{% endif %}
 {% if waiting %}
 <section>
   <h2>Prizes waiting</h2>

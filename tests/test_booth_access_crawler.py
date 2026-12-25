@@ -40,6 +40,7 @@ ROUTES: dict[str, str] = {
     "booth-wrapup": OWNER,
     "booth-delete-entrants": OWNER,
     "booth-retry-failed": OWNER,
+    "booth-test-email": OWNER,
 }
 PUBLIC_ROUTES = {"booth-login", "booth-logout"}
 METHODS = ("get", "head", "post")
@@ -157,6 +158,8 @@ def test_every_booth_url_for_every_role(seeds: dict[str, Seed], settings: Any) -
     # Drip must be on, or retry-failed 404s for the owner too and hides the rule.
     settings.DRIP_ACCOUNT_ID = "1234567"
     settings.DRIP_API_KEY = "fake-key"
+    settings.MAIL_HOST = "smtp.invalid"
+    settings.MAIL_FROM = "booth@example.com"
     _, owner = _login("owner", is_superuser=True)
     helper_user, helper_a = _login("helper-a")
     _, nobody = _login("nobody")

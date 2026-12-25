@@ -79,6 +79,7 @@ urlpatterns = [
         booth.retry_failed,
         name="booth-retry-failed",
     ),
+    path("booth/<slug:slug>/test-email/", booth.test_email, name="booth-test-email"),
     path("booth/<slug:slug>/", booth.conference_page, name="booth-conference"),
     path("admin/login/", limit_failed_logins(admin_login), name="admin-login"),
     path("admin/", admin.site.urls),

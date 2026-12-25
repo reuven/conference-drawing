@@ -49,6 +49,7 @@ def _enqueue(
         pick=pick,
         payload=payload,
         next_attempt_at=now,
+        created_at=now,
     )
 
 
@@ -85,6 +86,16 @@ def waiting_count(conference: Conference) -> int:
         status=OutboxJob.Status.PENDING,
         payload__email__in=[DIGITAL, BOOTH],
     ).count()
+
+
+def latest_test(conference: Conference) -> list[OutboxJob]:
+    """The two emails of the last "Send me a test" here, or [] before the first."""
+    newest = OutboxJob.objects.filter(
+        conference=conference,
+        kind=_MAIL,
+        payload__email__in=[TEST_DIGITAL, TEST_BOOTH],
+    ).order_by("-pk")[:2]
+    return list(newest)[::-1]
 
 
 def _test_email(job: OutboxJob, *, now: datetime.datetime) -> tuple[str, Rendered]:

@@ -17,6 +17,7 @@ from typing import Any
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.contrib.auth.views import redirect_to_login
 from django.db.models import Count, F, Q
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
@@ -56,6 +57,7 @@ from ..drip.outbox import (
     requeue_failed,
 )
 from ..mail import queue
+from ..mail.config import mail_settings
 from ..mail.sender import winner_sender
 from ..mail.state import MailState, failure_reason, mail_state
 from ..mail.wording import format_deadline
@@ -395,6 +397,44 @@ def _history_counts(
     return {pk: found.get(pk, (0, 0)) for pk in drawing_ids}
 
 
+# A worker looks for jobs every 5 s and gives up on a send after 45 s.
+_WORKER_SILENT = datetime.timedelta(minutes=2)
+
+
+@dataclass
+class TestView:
+    """The owner's last test: when, each email's result, and whether to look again."""
+
+    when: str
+    results: list[tuple[str, str]]
+    sending: bool
+
+
+def _last_test(conf: Conference, now: datetime.datetime) -> TestView | None:
+    """Describe the last test in words, or None before the first one."""
+    jobs = queue.latest_test(conf)
+    if not jobs:
+        return None
+    asked = jobs[0].created_at
+
+    def words(job: OutboxJob) -> str:
+        match mail_state(job, now=now):
+            case "sent":
+                return "Sent. Check your inbox and spam folder."
+            case "sending" if now - asked >= _WORKER_SILENT:
+                return "Still waiting: the app’s mail worker may not be running."
+            case "sending":
+                return "Sending…"
+        return f"Not sent. {failure_reason(job)}"
+
+    names = ("Digital prize", "Come to the booth")
+    return TestView(
+        when=_come_by(asked, conf, now),
+        results=[(name, words(job)) for name, job in zip(names, jobs, strict=True)],
+        sending=any(mail_state(job, now=now) == "sending" for job in jobs),
+    )
+
+
 def _waiting(conf: Conference, now: datetime.datetime) -> list[tuple[Pick, str, bool]]:
     """Prizes of closed drawings still to be collected: pick, come by, time's up.
 
@@ -429,6 +469,8 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
     owner = is_owner(request.user)
     extra: dict[str, Any] = {}
     if owner:
+        extra["can_test"] = mail_settings() is not None
+        extra["test"] = _last_test(conf, _now()) if extra["can_test"] else None
         extra["history"] = _history_counts(conf, [d.pk for d in rows])
     drawings = [
         (d, _local_label(d), _history_label(*extra["history"][d.pk]) if owner else "")
@@ -472,6 +514,26 @@ def retry_failed(request: HttpRequest, slug: str) -> HttpResponse:
         OutboxJob.objects.filter(conference=conf), now=timezone.now()
     )
     messages.success(request, f"Requeued {count} failed job(s).")
+    return HttpResponseRedirect(reverse("booth-conference", args=[conf.slug]))
+
+
+@login_required
+@require_POST
+def test_email(request: HttpRequest, slug: str) -> HttpResponse:
+    """Queue both emails, with sample values, to the signed-in owner.
+
+    Works before "This app" is chosen, so the account can be tried first. The
+    worker sends them; nothing here may open a connection.
+    """
+    conf = conference_or_404(request.user, slug, owner_only=True)
+    if mail_settings() is None or not isinstance(request.user, User):
+        raise Http404
+    now = _now()
+    last = _last_test(conf, now)
+    if not request.user.email:
+        messages.error(request, "Add an email address to your account first.")
+    elif last is None or not last.sending:
+        queue.enqueue_test(conf, request.user, now=now)
     return HttpResponseRedirect(reverse("booth-conference", args=[conf.slug]))
 
 
