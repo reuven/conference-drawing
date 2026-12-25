@@ -75,6 +75,17 @@ DATA_DIR = Path(_env("CD_DATA_DIR") or BASE_DIR / "var")
 DRIP_ACCOUNT_ID = _env("DRIP_ACCOUNT_ID")
 DRIP_API_KEY = _env("DRIP_API_KEY")
 
+# The account that emails winners (raffle/mail/config.py checks and reads it).
+# MAILERS stays empty: that opts in to Django 6.1's mail API, and nothing sends
+# except raffle/mail/client.py, which builds its connection from these.
+MAIL_HOST = _env("CD_MAIL_HOST")
+MAIL_PORT = _env("CD_MAIL_PORT")
+MAIL_USERNAME = _env("CD_MAIL_USERNAME")
+MAIL_PASSWORD = _env("CD_MAIL_PASSWORD")
+MAIL_FROM = _env("CD_MAIL_FROM")
+MAIL_SECURITY = _env("CD_MAIL_SECURITY")
+MAILERS: dict[str, dict[str, object]] = {}
+
 LOGIN_URL = "booth-login"
 LOGIN_REDIRECT_URL = "booth-home"
 

@@ -2,7 +2,9 @@
 
 import json
 import os
+import re
 from pathlib import Path
+from typing import Any
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.http import require_safe
@@ -10,6 +12,9 @@ from django.views.decorators.http import require_safe
 from conference_drawing import __version__
 
 _KEYS = ("commit", "built_at", "branch")
+# The AGPL (section 13) has every page offer its source. If you run a changed
+# version, point this at the repository that holds your changes.
+SOURCE_URL = "https://github.com/reuven/conference-drawing"
 
 
 def version_info() -> dict[str, str]:
@@ -30,9 +35,17 @@ def version_info() -> dict[str, str]:
     return {**info, "commit_short": info["commit"][:7]}
 
 
-def version_context(request: HttpRequest) -> dict[str, dict[str, str]]:
-    """Template context processor exposing build identity to the footer."""
-    return {"cd_version": version_info()}
+def source_url(commit: str) -> str:
+    """Link to the source of the running build, or the repository if unknown."""
+    if re.fullmatch(r"[0-9a-f]{40}", commit):
+        return f"{SOURCE_URL}/tree/{commit}"
+    return SOURCE_URL
+
+
+def version_context(request: HttpRequest) -> dict[str, Any]:
+    """Template context processor giving the footer its version and source link."""
+    info = version_info()
+    return {"cd_version": info, "cd_source_url": source_url(info["commit"])}
 
 
 @require_safe

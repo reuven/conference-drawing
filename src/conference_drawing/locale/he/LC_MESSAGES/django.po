@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: conference-drawing\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:58+0000\n"
+"POT-Creation-Date: 2026-12-25 05:30+0000\n"
 "PO-Revision-Date: 2026-12-22 23:45+0200\n"
 "Last-Translator: conference-drawing\n"
 "Language-Team: Hebrew\n"
@@ -39,8 +39,51 @@ msgstr "נא להזין כתובת אימייל תקינה."
 msgid "To enter the drawing, please tick this box."
 msgstr "כדי להיכנס להגרלה צריך לאשר קבלת מייל אחרי הכנס."
 
+msgid "If you win, we'll email you about your prize."
+msgstr "אם תזכו, נשלח לכם מייל לגבי הפרס."
+
 msgid "Leave this field empty"
 msgstr "נא להשאיר את השדה הזה ריק"
+
+msgctxt "date format"
+msgid "l, F j"
+msgstr "יום l, j בF"
+
+#, python-brace-format
+msgid "You're getting this because this address was entered in the drawing at {conference}. If that wasn't you, ignore this email."
+msgstr "קיבלתם את ההודעה הזאת כי הכתובת שלכם נרשמה להגרלה של {conference}. אם לא אתם נרשמתם, אפשר להתעלם ממנה."
+
+#, python-brace-format
+msgid "Hello {name},"
+msgstr "שלום {name},"
+
+#, python-brace-format
+msgid "You won a prize in the drawing at {conference}: {prize}."
+msgstr "זכיתם בפרס בהגרלה של {conference}: {prize}."
+
+#, python-brace-format
+msgid "Your code: {code}"
+msgstr "הקוד שלכם: {code}"
+
+#, python-brace-format
+msgid "Use it here: {link}"
+msgstr "למימוש: {link}"
+
+#, python-brace-format
+msgid "You won a prize: {prize}"
+msgstr "זכיתם בפרס: {prize}"
+
+#, python-brace-format
+msgid "Please come to the booth by {deadline} to collect it. After that, the prize may go to someone else."
+msgstr "כדי לקבל אותו, בואו לדוכן עד {deadline}. אחרי כן ייתכן שהפרס יעבור למישהו אחר."
+
+#, python-brace-format
+msgid "Where to find us: {booth}"
+msgstr "איפה אנחנו: {booth}"
+
+#, python-brace-format
+msgid "You won! Come to the booth by {deadline}"
+msgstr "זכיתם! בואו לדוכן עד {deadline}"
 
 msgid "You must be present to win a physical prize."
 msgstr "כדי לזכות בפרס פיזי חובה להיות נוכחים בדוכן בזמן ההגרלה."
@@ -59,10 +102,6 @@ msgstr "יום D ב־H:i"
 msgctxt "date format"
 msgid "g:i A"
 msgstr "H:i"
-
-msgctxt "date format"
-msgid "l, F j"
-msgstr "יום l, j בF"
 
 msgid "Prize in the drawing"
 msgid_plural "Prize in the drawings"
@@ -90,11 +129,17 @@ msgstr[0] "ההגרלה: %(times)s."
 msgstr[1] "הגרלות: %(times)s."
 msgstr[2] "הגרלות: %(times)s."
 
+msgid "The last drawing has already started. Only people who entered before then are in it."
+msgstr "ההגרלה האחרונה כבר התחילה. רק מי שנרשמו לפני כן משתתפים בה."
+
 msgid "Prize drawing"
 msgstr "הגרלת פרסים"
 
 msgid "Privacy"
 msgstr "פרטיות"
+
+msgid "Source code"
+msgstr "קוד המקור"
 
 #, python-format
 msgid "%(name)s flyer"
@@ -125,6 +170,15 @@ msgstr "ההרשמה נסגרה"
 
 msgid "Entries for this conference are closed."
 msgstr "ההרשמה להגרלה בכנס הזה נסגרה."
+
+msgid "Cookies are blocked"
+msgstr "העוגיות חסומות"
+
+msgid "Your browser didn't keep a cookie this page needs. Allow cookies for this site, or open the page in your usual browser, and try again."
+msgstr "הדפדפן לא שמר עוגייה (cookie) שהעמוד הזה צריך. אפשרו עוגיות באתר הזה, או פתחו את העמוד בדפדפן הרגיל שלכם, ונסו שוב."
+
+msgid "Try again"
+msgstr "נסו שוב"
 
 msgid "Drawing now"
 msgstr "מגרילים עכשיו"
@@ -209,6 +263,9 @@ msgstr "האתר מופעל על ידי %(owner)s."
 msgid "We keep your entry until the organizer deletes it. After that, backup copies are gone within two days, and the web server's record of visits within 14 days."
 msgstr "ההרשמה שלכם נשמרת עד שמארגני ההגרלה מוחקים אותה. אחרי זה עותקי הגיבוי נמחקים תוך יומיים, ותיעוד הביקורים בשרת תוך 14 יום."
 
+msgid "If you win a prize, we may email you about it."
+msgstr "אם תזכו בפרס, ייתכן שנשלח לכם מייל בנושא."
+
 msgid "Please wait"
 msgstr "רגע, בבקשה"
 
@@ -220,6 +277,9 @@ msgstr "שלחתם יותר מדי פעמים ברצף. חכו דקה ונסו �
 
 msgid "Thanks"
 msgstr "תודה"
+
+msgid "Thanks — we have your entry."
+msgstr "תודה – ההרשמה שלכם התקבלה."
 
 msgid "Thanks — you're in the drawing."
 msgstr "תודה – נרשמתם להגרלה."
@@ -233,18 +293,3 @@ msgstr "אפשר להזין עד %(max)d תווים."
 
 msgid "Remove line breaks and invisible or control characters."
 msgstr "יש להסיר מעברי שורה, תווים בלתי נראים ותווי בקרה."
-
-msgid "The last drawing has already started. Only people who entered before then are in it."
-msgstr "ההגרלה האחרונה כבר התחילה. רק מי שנרשמו לפני כן משתתפים בה."
-
-msgid "Thanks — we have your entry."
-msgstr "תודה – ההרשמה שלכם התקבלה."
-
-msgid "Cookies are blocked"
-msgstr "העוגיות חסומות"
-
-msgid "Your browser didn't keep a cookie this page needs. Allow cookies for this site, or open the page in your usual browser, and try again."
-msgstr "הדפדפן לא שמר עוגייה (cookie) שהעמוד הזה צריך. אפשרו עוגיות באתר הזה, או פתחו את העמוד בדפדפן הרגיל שלכם, ונסו שוב."
-
-msgid "Try again"
-msgstr "נסו שוב"

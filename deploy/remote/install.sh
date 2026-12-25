@@ -5,7 +5,7 @@
 #   bash remote/install.sh <domain> [--restore <backup.tar.gz>]
 #
 # Secrets arrive on stdin as KEY=value lines (DRIP_API_KEY, DRIP_ACCOUNT_ID,
-# DJANGO_SUPERUSER_USERNAME/EMAIL/PASSWORD), never in argv. Safe to run again:
+# CD_MAIL_*, DJANGO_SUPERUSER_USERNAME/EMAIL/PASSWORD), never in argv. Safe to run again:
 # init only fills in what is missing, then migrates and runs createcachetable.
 #
 # The database is PostgreSQL on the local unix socket. If the server has no
@@ -105,6 +105,7 @@ pre_migrate=""
 stopped=()
 work=""
 restore_dump=""
+trial_env=""
 on_exit() {
 	local status=$? started=""
 	# The ssh session may be gone: no signal or failed write may stop this.
@@ -112,6 +113,7 @@ on_exit() {
 	set +e
 	# A restore's db.dump holds personal data: it never stays behind.
 	[ -z "$restore_dump" ] || as_app rm -f -- "$restore_dump" 2>/dev/null
+	[ -z "$trial_env" ] || as_app rm -f -- "$trial_env" 2>/dev/null
 	if [ "$status" -ne 0 ] && [ "${#stopped[@]}" -gt 0 ]; then
 		if systemctl start "${stopped[@]}" >/dev/null 2>&1; then
 			started="restarted ${stopped[*]}"
@@ -216,6 +218,7 @@ write_env_keys() {
 	local lines=""
 	[ -z "$drip_api_key" ] || lines+="$(env_line DRIP_API_KEY "$drip_api_key")"$'\n'
 	[ -z "$drip_account_id" ] || lines+="$(env_line DRIP_ACCOUNT_ID "$drip_account_id")"$'\n'
+	lines+=$mail_lines
 	[ -n "$lines" ] || return 0
 	# shellcheck disable=SC2016  # expanded by the app user's bash
 	printf '%s' "$lines" | as_app bash -c '
@@ -426,7 +429,9 @@ if [ -n "$restore" ]; then
 	prepare_data_dir
 	say "restored $(basename "$restore")"
 fi
-write_env_keys
+# An upgrade tries new settings on a copy first (below): a refused one must not
+# leave them for the running app to pick up at its next restart.
+[ "$upgrade" -eq 1 ] || write_env_keys
 
 say "building the new release beside the running one"
 wheels=("$release"/*.whl)
@@ -451,13 +456,33 @@ export UV_PYTHON_PREFERENCE=only-managed
 	-r "$release/requirements.txt"
 "$uv" pip install --no-deps --compile-bytecode --quiet --python "$new_venv/bin/python" "${wheels[0]}"
 APP_VENV=$new_venv
+# A half-set Drip or mail account would only switch that sender off, so say it
+# here. The check names the setting, never its value.
+check_settings() {
+	run_app check --tag conference_drawing >&2 ||
+		die "fix the setting named above in your .env (see docs/email-setup.md or docs/drip-setup.md), then run up.sh again"
+}
 collected=0
 if [ "$upgrade" -eq 1 ]; then # settings exist, and the old app keeps serving
+	trial_env="$ENV_FILE.trial"
+	no_symlink "$trial_env"
+	as_app cp -p -- "$ENV_FILE" "$trial_env"
+	(
+		ENV_FILE=$trial_env
+		write_env_keys 2>"$work/trial" || {
+			cat "$work/trial" >&2
+			exit 1
+		}
+		check_settings
+	)
+	as_app rm -f -- "$trial_env"
+	trial_env=""
 	run_app collectstatic --noinput --verbosity 0
 	collected=1
 fi
 
 say "switching to the new release"
+[ "$upgrade" -eq 0 ] || write_env_keys
 # The socket first: while it listens, a request would start the old web app
 # against a database that is being migrated.
 for unit in "$WEB_SOCKET" "$WEB_UNIT" "$DRIP_UNIT" "$SNAPSHOT_TIMER"; do
@@ -483,7 +508,10 @@ DJANGO_SUPERUSER_USERNAME=$su_username DJANGO_SUPERUSER_EMAIL=$su_email \
 	run_app init --non-interactive --domain "$domain"
 migrating=0
 su_password=""
-[ "$collected" -eq 1 ] || run_app collectstatic --noinput --verbosity 0
+if [ "$collected" -eq 0 ]; then
+	check_settings
+	run_app collectstatic --noinput --verbosity 0
+fi
 previous=""
 [ ! -L "$VENV" ] || previous=$(readlink "$VENV")
 ln -sfn "$(basename "$new_venv")" "$VENV"

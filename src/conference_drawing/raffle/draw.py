@@ -22,8 +22,17 @@ from dataclasses import dataclass
 from django.db import transaction
 from django.db.models import Sum
 
-from .eligibility import WINNING_STATUSES, eligible_entrant_ids
-from .models import AuditEvent, Conference, CouponCode, Drawing, Pick, PrizeLine
+from .eligibility import WINNING_STATUSES, eligible_entrant_ids, live_picks
+from .mail.sender import winner_sender
+from .mail.state import TOLD, UNDER_WAY, mail_state, newest_emails, picks_in
+from .models import (
+    AuditEvent,
+    Conference,
+    CouponCode,
+    Drawing,
+    Pick,
+    PrizeLine,
+)
 from .timezones import to_local
 
 _SYSTEM_RNG = secrets.SystemRandom()
@@ -54,6 +63,7 @@ def _lock(drawing_id: int) -> Drawing:
 
 
 _WRAPPED_UP = "This conference has been wrapped up."
+_CLOSED = "This drawing was closed."
 
 
 def _lock_conference_then(drawing_id: int) -> Drawing:
@@ -71,14 +81,14 @@ def _lock_conference_then(drawing_id: int) -> Drawing:
     return _lock(drawing_id)
 
 
-def _lock_for_pick(pick: Pick, *, conference: bool = False) -> tuple[Drawing, Pick]:
+def _lock_for_pick(pick: Pick) -> tuple[Drawing, Pick]:
     """Lock the pick's drawing, then re-read the pick so a stale copy can't act.
 
-    With `conference`, lock (and check) the conference first, for operations
-    that may reopen the drawing.
+    Locks (and checks) the conference first: a late redraw in a closed drawing
+    and the start of the next one must not pick the same person, and an undo
+    must not reopen a drawing during wrap-up.
     """
-    drawing_id = pick.prize_line.drawing_id
-    drawing = _lock_conference_then(drawing_id) if conference else _lock(drawing_id)
+    drawing = _lock_conference_then(pick.prize_line.drawing_id)
     return drawing, Pick.objects.select_related("prize_line").get(pk=pick.pk)
 
 
@@ -175,10 +185,16 @@ def _finish_if_all_claimed(drawing: Drawing, now: datetime.datetime) -> None:
 def _set_finished(drawing: Drawing, now: datetime.datetime) -> None:
     drawing.status = Drawing.Status.FINISHED
     drawing.closed_at = now
+    drawing.save(update_fields=["status", "closed_at"])
+    _recount(drawing)
+
+
+def _recount(drawing: Drawing) -> None:
+    """Bring a finished drawing's awarded count up to date after a late mark."""
     drawing.awarded_count = Pick.objects.filter(
         prize_line__drawing=drawing, status__in=WINNING_STATUSES
     ).count()
-    drawing.save(update_fields=["status", "closed_at", "awarded_count"])
+    drawing.save(update_fields=["awarded_count"])
 
 
 @transaction.atomic
@@ -255,9 +271,14 @@ def start_drawing(
 def _mark(
     pick: Pick, status: Pick.Status, now: datetime.datetime
 ) -> tuple[Drawing, Pick]:
-    """Lock, verify the pick is still pending, and move it to `status`."""
+    """Lock, verify the pick is still pending, and move it to `status`.
+
+    A closed drawing's emailed winners may still come by, so their picks can
+    be marked for as long as they are pending.
+    """
     drawing, pick = _lock_for_pick(pick)
-    _require_open(drawing)
+    if drawing.status == Drawing.Status.SCHEDULED:
+        raise DrawingError("This drawing isn't open.")
     if pick.status in (Pick.Status.DIGITAL, Pick.Status.VOID):
         raise DrawingError("This pick can't be marked.")
     if pick.status != Pick.Status.PENDING:
@@ -273,7 +294,10 @@ def mark_claimed(pick: Pick, *, now: datetime.datetime) -> Pick:
     """Record that a physical winner came to the booth and took the prize."""
     drawing, pick = _mark(pick, Pick.Status.CLAIMED, now)
     _audit(drawing, AuditEvent.Kind.CLAIMED, now, pick)
-    _finish_if_all_claimed(drawing, now)
+    if drawing.status == Drawing.Status.OPEN:
+        _finish_if_all_claimed(drawing, now)
+    else:
+        _recount(drawing)
     return pick
 
 
@@ -294,25 +318,69 @@ def mark_not_here(
     return _draw_slot(drawing, line, pick.slot, now=now, rng=rng, replaces=pick)
 
 
+@transaction.atomic
+def email_winner(
+    pick: Pick,
+    come_by: datetime.datetime,
+    *,
+    now: datetime.datetime,
+    enqueue: Callable[[Pick, datetime.datetime], object],
+) -> bool:
+    """Ask an absent physical winner, by email, to come by a given time.
+
+    The pick stays pending. `enqueue` runs inside this transaction, under the
+    pick's lock, so two taps or two phones queue one email: False means one is
+    already on its way or sent. After a failure it can be sent again.
+    """
+    drawing, pick = _lock_for_pick(pick)
+    if pick.status != Pick.Status.PENDING:
+        raise DrawingError("Already marked.")
+    if winner_sender(drawing.conference) != Conference.WinnerEmail.APP:
+        raise DrawingError("This conference doesn’t email winners from this app.")
+    if come_by <= now:
+        raise DrawingError("Choose a time that hasn’t passed yet.")
+    last = newest_emails(Pick.objects.filter(pk=pick.pk)).get(pick.pk)
+    if mail_state(last, now=now) in UNDER_WAY:
+        return False
+    pick.come_by = come_by
+    pick.save(update_fields=["come_by"])
+    enqueue(pick, come_by)
+    return True
+
+
 @dataclass(frozen=True)
 class UndoRule:
     """Which picks of one drawing may be undone, decided once per drawing.
 
     Undo works while the drawing is open, or to reverse the claim that
     auto-finished it. It never works after wrap-up (Drip already has the
-    winners) or after the owner closed the drawing. Reopening is also refused
-    while another drawing is open, or once a later drawing has started: that
-    drawing's pool was computed with this winner already counted. The booth
-    asks `can_undo` whether to show the button and `undo_last` raises
-    `refusal`, so the two never disagree.
+    winners). Reopening is also refused while another drawing is open, or once
+    a later drawing has started: that drawing's pool was computed with this
+    winner already counted. Once the owner closed the drawing it stays closed,
+    but a prize that was still waiting then can go back to waiting.
+
+    The booth asks `can_undo` whether to show the button and `undo_last` raises
+    `refusal`, so the two never disagree. `holding` is everyone with a live
+    pick anywhere in the conference; `emailed` is this drawing's picks whose
+    email was sent or still may be.
     """
 
     drawing_open: bool
     reopen_refusal: str | None
+    closed_at: datetime.datetime | None = None  # set if only waiting prizes can move
+    holding: frozenset[int] = frozenset()
+    emailed: frozenset[int] = frozenset()
+
+    def stays_closed(self, pick: Pick) -> bool:
+        """Whether undoing `pick` leaves its closed drawing closed."""
+        return self.closed_at is not None and (
+            pick.come_by is not None
+            or (pick.marked_at is not None and pick.marked_at > self.closed_at)
+        )
 
     def refusal(self, pick: Pick, replacement: Pick | None) -> str | None:
         """Why `pick` can't be undone, or None. `replacement` is its live redraw."""
-        if not self.drawing_open:
+        if not self.drawing_open and not self.stays_closed(pick):
             if self.reopen_refusal is not None:
                 return self.reopen_refusal
             if pick.status != Pick.Status.CLAIMED:
@@ -324,6 +392,10 @@ class UndoRule:
             return "Nothing to undo."
         if replacement is not None and replacement.status != Pick.Status.PENDING:
             return "The replacement has already been marked."
+        if replacement is not None and replacement.pk in self.emailed:
+            return "The replacement’s email is already on its way or sent."
+        if pick.entrant_id in self.holding:
+            return "They have since won another prize."
         return None
 
     def can_undo(self, pick: Pick, replacement: Pick | None) -> bool:
@@ -338,7 +410,7 @@ def _reopen_refusal(drawing: Drawing) -> str | None:
     ).exists():
         return _WRAPPED_UP
     if drawing.closed_by_owner:
-        return "This drawing was closed."
+        return _CLOSED
     if drawing.status != Drawing.Status.FINISHED:
         return "This drawing isn't open."
     if _another_open(drawing):
@@ -355,11 +427,25 @@ def _reopen_refusal(drawing: Drawing) -> str | None:
     return None
 
 
-def undo_rule(drawing: Drawing) -> UndoRule:
+def undo_rule(drawing: Drawing, *, now: datetime.datetime) -> UndoRule:
     """The undo rule for `drawing` as the database has it now."""
+    holding = frozenset(
+        live_picks(drawing.conference).values_list("entrant_id", flat=True)
+    )
+    here = Pick.objects.filter(prize_line__drawing=drawing)
+    emailed = picks_in(here, UNDER_WAY, now=now)
     if drawing.status == Drawing.Status.OPEN:
-        return UndoRule(drawing_open=True, reopen_refusal=None)
-    return UndoRule(drawing_open=False, reopen_refusal=_reopen_refusal(drawing))
+        return UndoRule(
+            drawing_open=True, reopen_refusal=None, holding=holding, emailed=emailed
+        )
+    refusal = _reopen_refusal(drawing)
+    return UndoRule(
+        drawing_open=False,
+        reopen_refusal=refusal,
+        closed_at=drawing.closed_at if refusal == _CLOSED else None,
+        holding=holding,
+        emailed=emailed,
+    )
 
 
 @transaction.atomic
@@ -368,21 +454,24 @@ def undo_last(pick: Pick, *, now: datetime.datetime) -> Pick:
 
     Undoing Not here voids its replacement, so long as nobody has marked the
     replacement yet. Undoing the claim that auto-finished the drawing reopens
-    it. History is never deleted: the void and the undo are audited. The
+    it; one the owner closed stays closed, and the prize waits again. History
+    is never deleted: the void and the undo are audited. The
     conference is locked first, so a concurrent wrap-up either waits for this
     undo to commit (and then sees the open drawing) or makes it refuse.
     """
-    drawing, pick = _lock_for_pick(pick, conference=True)
+    drawing, pick = _lock_for_pick(pick)
     previous = pick.status
     replacement = (
         Pick.objects.filter(replaces=pick).exclude(status=Pick.Status.VOID).first()
         if previous == Pick.Status.NOT_HERE
         else None
     )
-    refusal = undo_rule(drawing).refusal(pick, replacement)
+    rule = undo_rule(drawing, now=now)
+    refusal = rule.refusal(pick, replacement)
     if refusal is not None:
         raise DrawingError(refusal)
-    if drawing.status != Drawing.Status.OPEN:
+    stays_closed = rule.stays_closed(pick)
+    if drawing.status != Drawing.Status.OPEN and not stays_closed:
         drawing.status = Drawing.Status.OPEN
         drawing.closed_at = None
         drawing.awarded_count = 0
@@ -395,13 +484,19 @@ def undo_last(pick: Pick, *, now: datetime.datetime) -> Pick:
     pick.status = Pick.Status.PENDING
     pick.marked_at = None
     pick.save(update_fields=["status", "marked_at"])
+    if stays_closed:
+        _recount(drawing)
     _audit(drawing, AuditEvent.Kind.UNDO, now, pick, **{"from": previous})
     return pick
 
 
 @transaction.atomic
 def close_drawing(drawing: Drawing, *, now: datetime.datetime) -> None:
-    """End an open drawing, leaving any copies nobody claimed unawarded."""
+    """End an open drawing, leaving any copies nobody claimed unawarded.
+
+    Winners who were emailed may still come by: their prizes keep waiting, so
+    the display can move on and the next drawing can start.
+    """
     drawing = _lock(drawing.pk)
     _require_open(drawing)
     pending = Pick.objects.filter(
@@ -409,7 +504,9 @@ def close_drawing(drawing: Drawing, *, now: datetime.datetime) -> None:
         prize_line__kind=PrizeLine.Kind.PHYSICAL,
         status=Pick.Status.PENDING,
     )
-    if pending.exists():
+    if pending.exclude(pk__in=picks_in(pending, TOLD, now=now)).exists():
+        if winner_sender(drawing.conference) == Conference.WinnerEmail.APP:
+            raise DrawingError("Mark or email every winner first.")
         raise DrawingError("Mark every pick Claimed or Not here first.")
     drawing.closed_by_owner = True
     drawing.save(update_fields=["closed_by_owner"])

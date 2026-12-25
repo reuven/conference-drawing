@@ -12,8 +12,8 @@ A coupon code keeps `used=True` so it is never handed out twice.
 
 Refuses with `DrawingError` (reused rather than adding a new class) unless the
 conference is wrapped up, has no open drawing, has not already been deleted,
-and has no pending Drip jobs, because a pending job still needs its payload to
-be sent.
+and has no pending outbox jobs (Drip calls or email), because a pending job
+still needs its payload, or its winner's address, to be sent.
 
 PostgreSQL's DELETE only marks tuples dead; their bytes stay in the table files
 until something rewrites them. So once the deleting transaction commits we run
@@ -72,7 +72,7 @@ def delete_entrants(conference: Conference, *, now: datetime.datetime) -> int:
             raise DrawingError("A drawing is still open. Close it before deleting.")
         if pending_count(locked) > 0:
             raise DrawingError(
-                "Drip jobs are still pending. Wait for them to send first."
+                "Some messages are still waiting to be sent. Try again once they are."
             )
         entrants = Entrant.objects.filter(conference=locked)
         count = entrants.count()

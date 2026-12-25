@@ -1,5 +1,6 @@
 {% extends "raffle/booth/base.html" %}
 {% block title %}Drawing{% endblock %}
+{% block head_extra %}{% if sending %}<noscript><meta http-equiv="refresh" content="5"></noscript>{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url 'booth-conference' drawing.conference.slug %}">{{ drawing.conference.name }}</a></p>
 <h1>Drawing, {{ when }}</h1>

@@ -153,17 +153,21 @@ env_line() {
 }
 
 # Read the KEY=value lines up.sh sends on stdin (saved to file $1) into
-# drip_api_key, drip_account_id, su_username, su_email and su_password.
+# drip_api_key, drip_account_id, su_username, su_email and su_password; the
+# mail account's lines go into mail_lines, ready for .env.
 # Splits on the first "=" by hand: IFS='=' read would drop a trailing "=".
 read_secrets() {
 	local line key value
-	drip_api_key="" drip_account_id="" su_username="" su_email="" su_password=""
+	drip_api_key="" drip_account_id="" mail_lines="" su_username="" su_email="" su_password=""
 	while IFS= read -r line || [ -n "$line" ]; do
 		key=${line%%=*}
 		value=${line#*=}
 		case $key in
 		DRIP_API_KEY) drip_api_key=$value ;;
 		DRIP_ACCOUNT_ID) drip_account_id=$value ;;
+		CD_MAIL_HOST | CD_MAIL_PORT | CD_MAIL_SECURITY | CD_MAIL_USERNAME | CD_MAIL_PASSWORD | CD_MAIL_FROM)
+			mail_lines+="$(env_line "$key" "$value")"$'\n'
+			;;
 		DJANGO_SUPERUSER_USERNAME) su_username=$value ;;
 		DJANGO_SUPERUSER_EMAIL) su_email=$value ;;
 		DJANGO_SUPERUSER_PASSWORD) su_password=$value ;;

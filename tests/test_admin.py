@@ -36,7 +36,7 @@ from conference_drawing.raffle.models import (
     PrizeLine,
     Question,
 )
-from tests.factories import make_questions
+from tests.factories import make_conference, make_questions
 
 Factory = Callable[..., Any]
 
@@ -78,6 +78,7 @@ def _conference_post(**over: Any) -> dict[str, Any]:
         "newsletter_checkbox_text": "",
         "followup_ack_text": "",
         "use_drip": "on",
+        "winner_email": "drip",
         "after_mode": "inherit",
         "after_markdown": "",
         "after_redirect_url": "",
@@ -94,6 +95,7 @@ def test_admin_sets_up_a_hebrew_conference_without_newsletter_or_drip(
         language="he",
         followup_ack_text="מייל אחד אחרי הכנס.",
         newsletter="none",
+        winner_email="nobody",
     )
     del post["use_drip"]  # an unticked checkbox sends nothing
     resp = admin_client.post(reverse("admin:raffle_conference_add"), post)
@@ -106,13 +108,37 @@ def test_admin_sets_up_a_hebrew_conference_without_newsletter_or_drip(
 def test_conference_admin_groups_the_attendee_wording(admin_client: Client) -> None:
     request = RequestFactory().get("/")
     fieldsets = dict(ConferenceAdmin(Conference, admin.site).get_fieldsets(request))
-    assert fieldsets["Language, wording and Drip"]["fields"] == (
+    assert fieldsets["Language, wording and email"]["fields"] == (
         "language",
         "followup_ack_text",
         "newsletter",
         "newsletter_checkbox_text",
         "use_drip",
+        "winner_email",
+        "digital_subject",
+        "digital_body",
+        "booth_subject",
+        "booth_body",
     )
+
+
+@pytest.mark.parametrize(
+    ("host", "expected"), [("smtp.example.com", "app"), ("", "drip")]
+)
+def test_a_new_conference_starts_with_the_app_as_sender_when_it_can_send(
+    admin_client: Client, settings: Any, host: str, expected: str
+) -> None:
+    settings.MAIL_HOST = host
+    settings.MAIL_FROM = "booth@example.com" if host else ""
+    settings.MAIL_USERNAME = settings.MAIL_PASSWORD = ""
+    page = admin_client.get(reverse("admin:raffle_conference_add"))
+    form = page.context["adminform"].form
+    assert form.get_initial_for_field(form.fields["winner_email"], "winner_email") == (
+        expected
+    )
+    conf = make_conference(winner_email="nobody")
+    page = admin_client.get(reverse("admin:raffle_conference_change", args=[conf.pk]))
+    assert page.context["adminform"].form.initial["winner_email"] == "nobody"
 
 
 def test_new_conference_gets_no_questions(admin_client: Client) -> None:

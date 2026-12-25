@@ -246,7 +246,7 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 - [x] Drop invisible direction marks from names instead of refusing them.
 - [x] gunicorn's own error log bypasses the redaction filter.
 
-## v0.7.0 — setup page for people who install their own copy (after Thu 2026-12-24)
+## Later — setup page for people who install their own copy
 
 - [ ] Brainstorm and design a setup page in the app's own style, outside the
       Django admin, for people who install their own copy: first-time install
@@ -280,7 +280,8 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
 
 To consider, not agreed: each needs a design conversation before any code.
 
-- [ ] **Email winners who aren't at the booth, with a time to come by.**
+- [x] **Email winners who aren't at the booth, with a time to come by.** Built
+      in v0.7.0; when the time passes, the organizer decides.
       Reuven ran the drawing early and few people were there. An option to
       email the physical winners: "you won; come to the booth before 16:00".
       To settle:
@@ -341,30 +342,35 @@ To consider, not agreed: each needs a design conversation before any code.
       - grand prize: a day-long course of the winner's choice for their company
         (suggested: a winner whose employer can't accept it may swap it for
         something personal)
-- [ ] **The app's own email, through an ordinary account (SMTP).** Agreed with
-      Reuven, 2026-12-25; both items above need it, and Drip becomes optional.
-      Settings: server, port, username, password and From address. The password
-      lives only in `.env`, never in the database, the admin or the logs. Needs
-      a "send me a test" button; sends through the existing outbox, so a failure
-      is retried and visible. To check: the account's daily sending limit
-      against the size of a conference.
+- [ ] **v0.7.0: the app's own email, through an ordinary account (SMTP).**
+      Design approved 2026-12-25; plan: docs/superpowers/plans/2026-12-25-winner-email.md.
+      Agreed with Reuven, 2026-12-25; Drip becomes optional.
+      - [x] Built on `release/v0.7.0`, with docs/email-setup.md
+      - [ ] Reuven puts the mail account in `.env` (`CD_MAIL_*`)
+      - [ ] Merge, tag and deploy (Reuven's go-ahead)
+      - [ ] "Send me a test email" from the live site, and check both arrive
 
 ## Open-source release
 
-Before the repository goes public (agreed with Reuven, 2026-12-23):
+Before the public announcement (agreed with Reuven, 2026-12-23). The repository
+itself is already public (checked 2026-12-25); a first search of its history
+found no API keys, private keys or passwords.
 
 - [ ] Scan the whole Git history, every branch and tag, for secrets and
       personal details; publishing exposes old commits too. Decide with Reuven
       what to do about anything found (rewriting history needs their OK).
 - [ ] Review TODO.md, docs/ (specs and plans included), deploy/ and tests for
       Reuven's server, conferences and conversations; move or generalize them.
-- [ ] License: choose one or confirm the one there, and check that vendored
-      files (htmx) and dependencies are compatible.
+- [x] License: AGPL-3.0-or-later from v0.7.0 (Reuven, 2026-12-25); htmx (0BSD)
+      and the direct dependencies are compatible. Earlier versions stay MIT.
 - [ ] README for strangers: what it does, who it's for, screenshots, quick
       start, and where to report bugs and security problems.
 - [ ] Install on a fresh server by following only the written instructions,
       done by someone other than Reuven.
-- [ ] The v0.7 setup page is finished, and no security alert is open.
+- [ ] The setup page is finished, and no security alert is open.
+
+Paid hosting (Reuven, 2026-12-25): the app stays open source with every
+feature. The paid plan is the same app, hosted, for a monthly or annual fee.
 
 After the launch, or whenever ready:
 

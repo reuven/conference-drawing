@@ -38,7 +38,7 @@ their own phone. At set times we draw winners at random.
   come after.
 - **"Be here at drawing time to win a physical prize."** The times are on the
   flyer and on the thanks page. If a physical prize's winner isn't here, we
-  draw someone else on the spot.
+  usually draw someone else on the spot.
 - **"Missed your name? You're still in."** Someone who wasn't here when
   called can still win a later drawing.
 - **"You can win once."** Each person wins at most one prize per conference,
@@ -58,7 +58,8 @@ too, if the organizer set one).
 3. Tap the conference. You will see only the conferences you were added to.
 4. When you're done, tap **Sign out** at the bottom of the page.
 
-You can start and close drawings and mark winners **Claimed** or **Not here**.
+You can start and close drawings, mark winners **Claimed** or **Not here**, and
+email a winner who isn't there.
 The organizer does the rest (wrapping up, the list of entrants). Once the
 organizer wraps up a conference, it disappears from your list. Forgot your
 password, or a page says "not found" when it shouldn't? Ask the organizer.
@@ -74,6 +75,13 @@ is one). For a physical prize:
    the drawing taps **Claimed**.
 3. If nobody comes forward after a reasonable wait, whoever runs
    the drawing taps **Not here**, and a new name is drawn right away.
+   - If there is an **Email winner** button and the organizer wants to give
+     people a chance to come back, choose a time and tap it instead. The person
+     gets an email saying when to come by, once. When that time passes, the
+     page says "Time's up": tap **Not here** to draw someone else, or
+     **Claimed** if they came after all.
+   - The drawing can be closed meanwhile. The prize stays under **Prizes
+     waiting** on the conference's page, where you can mark it.
 4. If **Not here** was a mis-tap, undo it and mark it again. That draws a new
    person. The person who was passed over is not drawn again for that prize.
 
@@ -84,8 +92,8 @@ refused, with a message saying when the drawing can start.
 ## Common questions
 
 **"Will you spam me?"**
-No. Entering means one follow-up email after the conference. The newsletter
-is only for people who ticked that box.
+No. Entering means one follow-up email after the conference, and an email
+about your prize if you win. The newsletter is only for people who ticked that box.
 
 **"What do you do with my information?"**
 The entry form has a link, "How we use your details", that explains it.
@@ -98,6 +106,13 @@ the person whose name is called, if they're here.
 **"Can I read the form in English (or Hebrew)?"**
 Yes. The link at the top of the form, "English" or "עברית", switches the
 language.
+
+**"I won, but got no email."**
+Ask them to check their spam folder. If it isn't there, tell the organizer,
+who can look up the code.
+
+**"I got an email saying I won, but I never entered."**
+Someone typed their address by mistake. They can ignore it.
 
 **"I entered twice by mistake."**
 No problem: the second entry is ignored. Different spellings of the same

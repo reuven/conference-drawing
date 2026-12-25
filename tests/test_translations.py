@@ -59,6 +59,8 @@ def test_placeholders_survive_translation() -> None:
     for _, msgid, msgstr in _po_entries():
         keys = sorted(re.findall(r"%\((\w+)\)", msgid))
         assert sorted(re.findall(r"%\((\w+)\)", msgstr)) == keys, msgid
+        words = sorted(re.findall(r"\{\w+\}", msgid))
+        assert sorted(re.findall(r"\{\w+\}", msgstr)) == words, msgid
 
 
 PLURAL = re.compile(

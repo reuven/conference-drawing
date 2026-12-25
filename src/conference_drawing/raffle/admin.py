@@ -15,6 +15,7 @@ from django.utils.html import format_html, format_html_join
 
 from .codes import parse_codes
 from .drip.outbox import requeue_failed
+from .mail.config import mail_settings
 from .models import (
     AuditEvent,
     Conference,
@@ -149,11 +150,13 @@ class ConferenceAdmin(admin.ModelAdmin[Conference], _AfterLogoMedia):
             },
         ),
         (
-            "Language, wording and Drip",
+            "Language, wording and email",
             {
                 "description": (
                     "What attendees read and tick on this conference's form, "
-                    "and whether anything goes to Drip."
+                    "and who emails the winners. In the emails below, blank "
+                    "means the built-in text. You can use {name}, {prize}, "
+                    "{code}, {link}, {conference}, {booth} and {deadline}."
                 ),
                 "fields": (
                     "language",
@@ -161,6 +164,11 @@ class ConferenceAdmin(admin.ModelAdmin[Conference], _AfterLogoMedia):
                     "newsletter",
                     "newsletter_checkbox_text",
                     "use_drip",
+                    "winner_email",
+                    "digital_subject",
+                    "digital_body",
+                    "booth_subject",
+                    "booth_body",
                 ),
             },
         ),
@@ -175,6 +183,13 @@ class ConferenceAdmin(admin.ModelAdmin[Conference], _AfterLogoMedia):
     )
     filter_horizontal = ("helpers",)
     inlines = [QuestionInline]
+
+    def get_changeform_initial_data(self, request: HttpRequest) -> Any:
+        """Offer "This app" on a new conference once a mail account is set up."""
+        initial = dict(super().get_changeform_initial_data(request))
+        if mail_settings() is not None:
+            initial.setdefault("winner_email", Conference.WinnerEmail.APP)
+        return initial
 
     def formfield_for_manytomany(
         self, db_field: Any, request: HttpRequest, **kwargs: Any
@@ -466,7 +481,7 @@ class EntrantAdmin(_ReadOnlyAdmin[Entrant]):
 
 @admin.register(OutboxJob)
 class OutboxJobAdmin(_ReadOnlyAdmin[OutboxJob]):
-    """Drip outbox. The payload can hold emails, so it is never rendered."""
+    """Drip calls and email. A payload can hold addresses, so it is never shown."""
 
     list_display = (
         "id",

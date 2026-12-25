@@ -227,3 +227,16 @@ def test_cache_keeps_counters_at_a_large_event(
     default = cd_settings.CACHES["default"]
     assert default["OPTIONS"] == {"MAX_ENTRIES": 100_000}
     assert "TIMEOUT" not in default
+
+
+def test_the_mail_account_comes_from_the_env_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    env = tmp_path / "x.env"
+    env.write_text("DJANGO_SECRET_KEY=k\nCD_MAIL_HOST=smtp.example.com\n")
+    monkeypatch.setenv("CD_ENV_FILE", str(env))
+    monkeypatch.delenv("CD_MAIL_HOST", raising=False)
+    importlib.reload(cd_settings)
+    assert cd_settings.MAIL_HOST == "smtp.example.com"
+    assert cd_settings.MAIL_PORT == ""
+    assert cd_settings.MAILERS == {}

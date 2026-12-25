@@ -13,7 +13,7 @@ from typing import Any, Literal, Self
 from pydantic import BaseModel, EmailStr, field_validator, model_validator
 
 from ..codes import render_prize_url
-from ..models import CouponCode, Entrant, Pick, PrizeLine
+from ..models import Entrant, Pick, PrizeLine
 
 FIRST_NAME_MAX = 40
 _FIRST_NAME_PUNCTUATION = " '-."
@@ -112,10 +112,7 @@ def won_prize_event(pick: Pick) -> EventPayload:
     The prize URL is rendered with the same percent-encoding the booth uses.
     """
     line: PrizeLine = pick.prize_line
-    assigned = CouponCode.objects.filter(pick=pick).values_list("code", flat=True)
-    code = assigned.first() or (
-        line.shared_code if line.code_mode == PrizeLine.CodeMode.SHARED else ""
-    )
+    code = pick.code
     return EventPayload(
         email=pick.entrant.email,
         action="Won raffle prize",

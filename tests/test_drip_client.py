@@ -176,6 +176,9 @@ def test_http_client_ignores_proxy_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The API key must never be routed through a proxy named in the environment."""
+    # A mutation run on macOS sets NO_PROXY, which would hide the proxy.
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
     with httpx.Client() as default, build_http_client() as ours:
         assert default._mounts  # the default client would use the proxy

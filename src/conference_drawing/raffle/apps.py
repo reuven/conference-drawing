@@ -6,5 +6,6 @@ class RaffleConfig(AppConfig):
     label = "raffle"
 
     def ready(self) -> None:
-        """Import the Drip config module so its system check is registered."""
+        """Import the config modules so their system checks are registered."""
         from .drip import config  # noqa: F401
+        from .mail import config as mail_config  # noqa: F401

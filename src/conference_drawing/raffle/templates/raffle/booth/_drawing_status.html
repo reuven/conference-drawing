@@ -4,11 +4,12 @@
   {% if drawing.status == "open" %}
     <p class="state state-open">Open. {{ pending }} waiting to be marked.</p>
   {% elif drawing.status == "finished" %}
-    <p class="state state-finished">Finished. {{ drawing.awarded_count }} awarded.</p>
+    <p class="state state-finished">Finished. {{ drawing.awarded_count }} awarded{% if pending %}, {{ pending }} still waiting{% endif %}.</p>
   {% else %}
     <p class="state state-scheduled">Not started.</p>
   {% endif %}
   {% if can_close %}
+  {% if pending %}<p class="note">{{ pending }} emailed winner{{ pending|pluralize }} can still collect after you close it.</p>{% endif %}
   <form method="post" action="{% url 'booth-close' drawing.pk %}">
     {% csrf_token %}
     <button type="submit" class="secondary">Close drawing</button>

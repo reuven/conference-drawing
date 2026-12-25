@@ -70,6 +70,7 @@ legend {
 input[type="text"],
 input[type="email"],
 input[type="password"],
+input[type="datetime-local"],
 textarea {
   width: 100%;
   padding: 0.75rem;
@@ -79,6 +80,7 @@ textarea {
   border: 2px solid var(--border);
   border-radius: 0.5rem;
 }
+.email-winner button { margin-top: 0.5rem; }
 
 /* Addresses read left to right even in a Hebrew form, flush with its right edge. */
 [dir="rtl"] input[type="email"],

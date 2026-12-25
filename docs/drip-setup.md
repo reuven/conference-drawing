@@ -1,8 +1,9 @@
 # Setting up Drip
 
-The app does not send email. It records events and tags in your
+The app can hand its entrants to Drip, a marketing-email service. It records events and tags in your
 [Drip](https://www.drip.com/) account, and two workflows that you build in
-Drip send the messages. This page lists exactly what the app sends, then the
+Drip send the messages. (To email winners without Drip, see
+[Setting up email](email-setup.md); the two also work together.) This page lists exactly what the app sends, then the
 two workflows.
 
 The app only ever adds tags in the scheme below. It never removes or renames
@@ -35,16 +36,19 @@ newsletter itself.
 3. Drip is used per conference. Each conference has a **Use Drip** box in
    the admin, ticked by default. Untick it and the app sends nothing to Drip
    for that conference: no `Won raffle prize` events, nothing at wrap-up.
-   Digital codes then show on the booth page, for you to hand out. Jobs
+   Jobs
    queued before you unticked it are not sent; they show as failed
    ("DripOff"). See the
-   [admin guide](admin-guide.md#language-wording-and-drip).
+   [admin guide](admin-guide.md#language-wording-and-email).
+4. **Who emails the winners**, on the conference, must be **Drip** for the
+   `Won raffle prize` event below to be sent. With **This app** the app emails
+   winners itself and that event is not sent; wrap-up is the same either way.
 
 ## What the app sends
 
 ### Event: `Won raffle prize`
 
-Recorded when a **digital** prize is drawn, for the winner's email, at the
+Recorded when a **digital** prize is drawn and Drip emails the winners, for the winner's email, at the
 time of the pick. Its properties:
 
 | Property | Value |

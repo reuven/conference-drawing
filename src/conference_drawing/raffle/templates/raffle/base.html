@@ -20,6 +20,7 @@
   <footer>
     {% block footer_extra %}{% endblock %}
     <a href="{% url 'privacy' %}?lang={{ LANG }}">{% translate "Privacy" %}</a>
+    · <a href="{{ cd_source_url }}">{% translate "Source code" %}</a>
     · <span class="version">v{{ cd_version.version }}{% if cd_version.commit_short %} ({{ cd_version.commit_short }}){% endif %}</span>
   </footer>
 </body>
