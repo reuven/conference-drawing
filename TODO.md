@@ -371,7 +371,7 @@ After the launch, or whenever ready:
 - [x] haifa runs Caddy instead of Apache, with every existing address checked
 - [x] v0.6.14 installed on haifa from a fresh backup; rows, pictures and pages
       match wp2's
-- [ ] DNS: `drawing.lernerpython.com` to 192.34.57.12 (Reuven, in Hover)
-- [ ] Afterward: check wp2's copy got no new rows, stop it, check the live site
+- [x] DNS: `drawing.lernerpython.com` to 192.34.57.12 (Reuven, in Hover)
+- [x] Afterward: check wp2's copy got no new rows, stop it, check the live site
 - [ ] Update the tests' and docs' mentions of wp2 where they mean the server
 - [ ] Delete wp2 one or two weeks later, once nothing points at it (Reuven)
