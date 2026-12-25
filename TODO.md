@@ -341,7 +341,9 @@ To consider, not agreed: each needs a design conversation before any code.
       - grand prize: a day-long course of the winner's choice for their company
         (suggested: a winner whose employer can't accept it may swap it for
         something personal)
-- [ ] **The app's own email, through an ordinary account (SMTP).** Agreed with
+- [ ] **v0.7.0: the app's own email, through an ordinary account (SMTP).**
+      Design approved 2026-12-25; plan: docs/superpowers/plans/2026-12-25-winner-email.md.
+      Agreed with
       Reuven, 2026-12-25; both items above need it, and Drip becomes optional.
       Settings: server, port, username, password and From address. The password
       lives only in `.env`, never in the database, the admin or the logs. Needs
