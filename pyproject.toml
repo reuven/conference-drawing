@@ -33,6 +33,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "aiosmtpd>=1.4.6",
     "django-stubs>=6.1.2",
     "hypothesis>=6.170.17",
     "mutmut>=3.8.1",
@@ -46,6 +47,7 @@ dev = [
     "pytest-timeout>=2.4.0",
     "respx>=0.23.1",
     "ruff>=0.17.6",
+    "trustme>=1.2.1",
     "types-gunicorn>=27.0.1.20261224",
 ]
 
