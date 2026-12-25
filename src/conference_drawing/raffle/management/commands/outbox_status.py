@@ -9,7 +9,7 @@ from ...drip import outbox
 
 
 class Command(BaseCommand):
-    help = "Print pending and failed Drip outbox counts; exit 1 if any are pending."
+    help = "Print pending and failed outbox counts; exit 1 if any are pending."
 
     def handle(self, *args: Any, **options: Any) -> None:
         pending, failed = outbox.pending_count(), outbox.failed_count()
