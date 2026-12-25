@@ -153,6 +153,17 @@ def test_blank_lines_after_the_owners_text_are_dropped() -> None:
     assert email.body.startswith("  Indented\n\nYou're getting this")
 
 
+def test_an_entrant_without_a_name_is_still_greeted() -> None:
+    assert booth_email(_pick(name=""), FOUR, now=NOW).body.startswith("Hello,\n")
+
+
+def test_a_digital_text_may_mention_the_deadline_it_does_not_have() -> None:
+    pick = _digital(
+        _pick(digital_body="{code} by {deadline}."), code_mode="shared", shared_code="A"
+    )
+    assert digital_email(pick).body.startswith("A by.\n\n")
+
+
 def test_a_name_that_is_not_safe_is_left_out() -> None:
     body = booth_email(_pick(name="{code} http://evil.example"), FOUR, now=NOW).body
     assert body.startswith("Hello,\n")

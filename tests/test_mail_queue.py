@@ -166,6 +166,18 @@ def test_waiting_and_stuck_are_this_conferences_winners_only(post: Post) -> None
     assert OutboxJob.objects.get(next_attempt_at=NOW) == mine
 
 
+@pytest.mark.parametrize(
+    ("error", "words"),
+    [
+        ("refused", "The mail server refused the message or its recipient."),
+        ("KeyError", ""),
+        ("", ""),
+    ],
+)
+def test_a_failure_without_a_code_shows_none(error: str, words: str) -> None:
+    assert failure_reason(OutboxJob(last_error_class=error)) == words
+
+
 def test_the_mail_servers_error_code_is_kept(post: Post) -> None:
     job = queue.enqueue_digital(_pick("digital"), now=NOW)
     post.failures = [Failure.REFUSED]
