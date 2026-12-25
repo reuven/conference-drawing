@@ -16,7 +16,12 @@ from conference_drawing.raffle.mail.wording import (
     format_deadline,
     sample_email,
 )
-from conference_drawing.raffle.models import CouponCode, Pick, PrizeLine
+from conference_drawing.raffle.models import (
+    CouponCode,
+    InstallSettings,
+    Pick,
+    PrizeLine,
+)
 from conference_drawing.raffle.text import has_forbidden_chars
 
 from . import factories
@@ -51,9 +56,10 @@ def test_english_digital_email_with_a_pooled_code() -> None:
     pick = _digital(_pick(), code_mode="pool")
     CouponCode.objects.create(prize_line=pick.prize_line, code="AB/1", pick=pick)
     assert digital_email(pick) == Rendered(
-        "You won a prize: a T-shirt",
+        "a T-shirt, from the drawing at HR Israel",
         "Hello Dana,\n\n"
-        "You won a prize in the drawing at HR Israel: a T-shirt.\n\n"
+        "Thanks for entering the drawing at HR Israel. Your name was drawn, and "
+        "your prize is: a T-shirt.\n\n"
         "Your code: AB/1\n"
         "Use it here: https://x.example/AB%2F1\n\n"
         "You're getting this because this address was entered in the drawing at "
@@ -72,9 +78,10 @@ def test_digital_email_leaves_out_what_the_prize_lacks() -> None:
 
 def test_english_booth_email() -> None:
     assert booth_email(_pick(), FOUR, now=NOW) == Rendered(
-        "You won! Come to the booth by 4:00 PM",
+        "Your prize from HR Israel is at the booth until 4:00 PM",
         "Hello Dana,\n\n"
-        "You won a prize in the drawing at HR Israel: a T-shirt.\n\n"
+        "Thanks for entering the drawing at HR Israel. Your name was drawn, and "
+        "your prize is: a T-shirt.\n\n"
         "Please come to the booth by 4:00 PM to collect it. After that, the prize "
         "may go to someone else.\n"
         "Where to find us: Hall B, 14\n\n"
@@ -86,27 +93,59 @@ def test_english_booth_email() -> None:
 def test_hebrew_emails() -> None:
     pick = _pick(name="דנה לוי", language="he", booth_location="")
     assert booth_email(pick, FOUR, now=NOW) == Rendered(
-        "זכיתם! בואו לדוכן עד 16:00",
+        "הפרס שלכם מ-HR Israel מחכה בדוכן עד 16:00",
         "שלום דנה,\n\n"
-        "זכיתם בפרס בהגרלה של HR Israel: a T-shirt.\n\n"
+        "תודה שנרשמתם להגרלה של HR Israel. שמכם עלה בגורל, והפרס שלכם: a T-shirt.\n\n"
         "כדי לקבל אותו, בואו לדוכן עד 16:00. אחרי כן ייתכן שהפרס יעבור למישהו אחר.\n\n"
         "קיבלתם את ההודעה הזאת כי הכתובת שלכם נרשמה להגרלה של HR Israel. "
         "אם לא אתם נרשמתם, אפשר להתעלם ממנה.\n",
     )
     pick = _digital(pick, code_mode="shared", shared_code="ALL")
     digital = digital_email(pick)
-    assert digital.subject == "זכיתם בפרס: a T-shirt"
+    assert digital.subject == "a T-shirt, מההגרלה של HR Israel"
     assert "הקוד שלכם: ALL\nלמימוש: https://x.example/ALL\n" in digital.body
 
 
 def test_a_hebrew_sample_is_in_hebrew_with_every_value() -> None:
     conf = _pick(language="he").prize_line.drawing.conference
     digital = sample_email(conf, "digital", now=NOW)
-    assert digital.subject == "[Test] זכיתם בפרס: Sample prize"
+    assert digital.subject == "[Test] Sample prize, מההגרלה של HR Israel"
     for value in ("Dana", "SAMPLE-CODE\n", "https://example.com/SAMPLE-CODE"):
         assert value in digital.body
     booth = sample_email(conf, "booth", now=NOW)
-    assert booth.subject == "[Test] זכיתם! בואו לדוכן עד 16:00"
+    assert booth.subject == "[Test] הפרס שלכם מ-HR Israel מחכה בדוכן עד 16:00"
+
+
+@pytest.mark.parametrize("language", ["en", "he"])
+def test_built_in_wording_is_signed_by_the_owner(language: str) -> None:
+    """People trust, and filters pass, an email that says who sent it."""
+    InstallSettings.objects.update_or_create(
+        pk=InstallSettings.get().pk, defaults={"owner_name": "Acme {code}\nLtd"}
+    )
+    pick = _digital(_pick(language=language), code_mode="shared", shared_code="ALL")
+    for email in (digital_email(pick), booth_email(pick, FOUR, now=NOW)):
+        assert email.body.count("\n\nAcme {code} Ltd\n\n") == 1
+        assert email.body.index("Acme") > email.body.index("HR Israel")
+
+
+def test_the_owners_own_wording_is_not_signed_twice() -> None:
+    InstallSettings.objects.update_or_create(
+        pk=InstallSettings.get().pk, defaults={"owner_name": "Acme"}
+    )
+    pick = _pick(booth_body="By {deadline}, please. Yours, Acme")
+    assert booth_email(pick, FOUR, now=NOW).body.count("Acme") == 1
+
+
+@pytest.mark.parametrize("language", ["en", "he"])
+@pytest.mark.parametrize("kind", ["digital", "booth"])
+def test_built_in_wording_does_not_shout_that_you_won(kind: Any, language: str) -> None:
+    """A mail provider refused "You won a prize" with a link as phishing."""
+    conf = factories.make_conference(language=language)
+    email = sample_email(conf, kind, now=NOW)
+    text = (email.subject + email.body).lower()
+    assert "you won" not in text
+    assert "זכיתם" not in text
+    assert "!" not in text
 
 
 def test_blank_lines_after_the_owners_text_are_dropped() -> None:

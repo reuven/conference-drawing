@@ -9,7 +9,7 @@ from django.utils.translation import gettext, pgettext
 
 from ..codes import render_prize_url
 from ..drip.payloads import safe_first_name
-from ..models import Conference, Pick
+from ..models import Conference, InstallSettings, Pick
 from ..schedule import format_clock
 from ..timezones import to_local
 from .template import fill, one_line
@@ -47,8 +47,12 @@ def format_deadline(
         return f"{day}, {clock}"
 
 
-def compose(subject: str, body: str, values: Mapping[str, str]) -> Rendered:
+def compose(
+    subject: str, body: str, values: Mapping[str, str], *, signature: str = ""
+) -> Rendered:
     """Fill both texts and end with why this person is getting the email.
+
+    `signature` goes in as it is: a company may be called "{code}".
 
     The ending is always ours, also after the owner's wording: anyone can type
     someone else's address into the form.
@@ -57,16 +61,39 @@ def compose(subject: str, body: str, values: Mapping[str, str]) -> Rendered:
         "You're getting this because this address was entered in the drawing at "
         "{conference}. If that wasn't you, ignore this email."
     )
+    why_filled = fill(why, values)
     return Rendered(
         one_line(fill(subject, values)),
-        f"{fill(body, values).rstrip()}\n\n{fill(why, values)}\n",
+        "\n\n".join(filter(None, [fill(body, values).rstrip(), signature, why_filled]))
+        + "\n",
     )
 
 
+# "You won a prize" with a link is what a scam says, and a mail provider refused
+# it as phishing. So the built-in texts say what the person did and who's writing.
 def _opening() -> str:
     greeting = gettext("Hello {name},")
-    won = gettext("You won a prize in the drawing at {conference}: {prize}.")
-    return f"{greeting}\n\n{won}\n\n"
+    drawn = gettext(
+        "Thanks for entering the drawing at {conference}. Your name was drawn, and "
+        "your prize is: {prize}."
+    )
+    return f"{greeting}\n\n{drawn}\n\n"
+
+
+def _built_in(
+    own_subject: str,
+    own_body: str,
+    subject: str,
+    lines: list[str],
+    values: Mapping[str, str],
+) -> Rendered:
+    """Use the owner's wording where there is some; sign only the built-in body."""
+    if own_body.strip():
+        body, signature = own_body.strip(), ""
+    else:
+        body = _opening() + "\n".join(lines)
+        signature = one_line(InstallSettings.get().owner_name)
+    return compose(own_subject.strip() or subject, body, values, signature=signature)
 
 
 def _digital(conference: Conference, values: Mapping[str, str]) -> Rendered:
@@ -75,9 +102,11 @@ def _digital(conference: Conference, values: Mapping[str, str]) -> Rendered:
         lines.append(gettext("Your code: {code}"))
     if values["link"]:
         lines.append(gettext("Use it here: {link}"))
-    return compose(
-        conference.digital_subject.strip() or gettext("You won a prize: {prize}"),
-        conference.digital_body.strip() or _opening() + "\n".join(lines),
+    return _built_in(
+        conference.digital_subject,
+        conference.digital_body,
+        gettext("{prize}, from the drawing at {conference}"),
+        lines,
         values,
     )
 
@@ -91,10 +120,11 @@ def _booth(conference: Conference, values: Mapping[str, str]) -> Rendered:
     ]
     if values["booth"]:
         lines.append(gettext("Where to find us: {booth}"))
-    return compose(
-        conference.booth_subject.strip()
-        or gettext("You won! Come to the booth by {deadline}"),
-        conference.booth_body.strip() or _opening() + "\n".join(lines),
+    return _built_in(
+        conference.booth_subject,
+        conference.booth_body,
+        gettext("Your prize from {conference} is at the booth until {deadline}"),
+        lines,
         values,
     )
 

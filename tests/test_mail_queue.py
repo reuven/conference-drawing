@@ -17,6 +17,7 @@ from conference_drawing.raffle.drip import outbox
 from conference_drawing.raffle.mail import client, queue
 from conference_drawing.raffle.mail.client import DEADLINE_SECONDS, Failure, MailError
 from conference_drawing.raffle.mail.config import MailSettings
+from conference_drawing.raffle.mail.state import failure_reason
 from conference_drawing.raffle.mail.wording import Rendered
 from conference_drawing.raffle.management.commands import drip_worker
 from conference_drawing.raffle.models import (
@@ -47,13 +48,14 @@ class Post:
     def __init__(self) -> None:
         self.sent: list[tuple[str, Rendered, str]] = []
         self.failures: list[Failure] = []
+        self.code = ""
 
     def __call__(
         self, config: MailSettings, to: str, email: Rendered, *, message_id: str
     ) -> None:
         self.sent.append((to, email, message_id))
         if self.failures:
-            raise MailError(self.failures.pop(0))
+            raise MailError(self.failures.pop(0), self.code)
 
 
 @pytest.fixture
@@ -124,8 +126,11 @@ def test_a_test_sends_both_emails_to_the_owner_only(post: Post) -> None:
     assert _run().sent == 2
     assert {to for to, _, _ in post.sent} == {"owner@example.com"}
     digital, booth = (email for _, email, _ in post.sent)
-    assert digital.subject == "[Test] You won a prize: Sample prize"
-    assert booth.subject == "[Test] You won! Come to the booth by 1:00 PM"
+    assert digital.subject == "[Test] Sample prize, from the drawing at " + conf.name
+    assert (
+        booth.subject
+        == f"[Test] Your prize from {conf.name} is at the booth until 1:00 PM"
+    )
     assert [j.pk for j in queue.latest_test(conf)] == [j.pk for j in jobs]
 
 
@@ -159,6 +164,18 @@ def test_waiting_and_stuck_are_this_conferences_winners_only(post: Post) -> None
     assert queue.stuck(conf) == [mine]
     assert queue.hurry(conf, now=NOW) == 1
     assert OutboxJob.objects.get(next_attempt_at=NOW) == mine
+
+
+def test_the_mail_servers_error_code_is_kept(post: Post) -> None:
+    job = queue.enqueue_digital(_pick("digital"), now=NOW)
+    post.failures = [Failure.REFUSED]
+    post.code = "550 5.7.1"
+    _run()
+    job.refresh_from_db()
+    assert job.last_error_class == "refused 550 5.7.1"
+    assert failure_reason(job) == (
+        "The mail server refused the message or its recipient. (Code 550 5.7.1)"
+    )
 
 
 @pytest.mark.parametrize("gone", ["user", "address"])

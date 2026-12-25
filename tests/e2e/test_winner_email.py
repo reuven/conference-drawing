@@ -140,9 +140,9 @@ def test_an_absent_winner_is_emailed_and_the_day_goes_on(
     assert inbox.recipients == [[absent.entrant.email], [digital.entrant.email]]
     come, prize = inbox.messages
     assert come["To"] == absent.entrant.email
-    assert come["Subject"].startswith("זכיתם! בואו" if he else "You won! Come to")
+    assert come["Subject"].startswith("הפרס שלכם מ-" if he else "Your prize from ")
     assert texts["booth_location"] in come.get_content()
-    assert prize["Subject"] == ("זכיתם בפרס: Ebook" if he else "You won a prize: Ebook")
+    assert prize["Subject"].startswith("Ebook, מ" if he else "Ebook, from the drawing")
     assert "https://example.com/redeem?code=BOOKCLUB" in prize.get_content()
     for message in inbox.messages:
         assert texts["name"] in message.get_content()

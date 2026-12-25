@@ -58,8 +58,8 @@ msgid "Hello {name},"
 msgstr "שלום {name},"
 
 #, python-brace-format
-msgid "You won a prize in the drawing at {conference}: {prize}."
-msgstr "זכיתם בפרס בהגרלה של {conference}: {prize}."
+msgid "Thanks for entering the drawing at {conference}. Your name was drawn, and your prize is: {prize}."
+msgstr "תודה שנרשמתם להגרלה של {conference}. שמכם עלה בגורל, והפרס שלכם: {prize}."
 
 #, python-brace-format
 msgid "Your code: {code}"
@@ -70,8 +70,8 @@ msgid "Use it here: {link}"
 msgstr "למימוש: {link}"
 
 #, python-brace-format
-msgid "You won a prize: {prize}"
-msgstr "זכיתם בפרס: {prize}"
+msgid "{prize}, from the drawing at {conference}"
+msgstr "{prize}, מההגרלה של {conference}"
 
 #, python-brace-format
 msgid "Please come to the booth by {deadline} to collect it. After that, the prize may go to someone else."
@@ -82,8 +82,8 @@ msgid "Where to find us: {booth}"
 msgstr "איפה אנחנו: {booth}"
 
 #, python-brace-format
-msgid "You won! Come to the booth by {deadline}"
-msgstr "זכיתם! בואו לדוכן עד {deadline}"
+msgid "Your prize from {conference} is at the booth until {deadline}"
+msgstr "הפרס שלכם מ-{conference} מחכה בדוכן עד {deadline}"
 
 msgid "You must be present to win a physical prize."
 msgstr "כדי לזכות בפרס פיזי חובה להיות נוכחים בדוכן בזמן ההגרלה."
