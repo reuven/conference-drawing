@@ -379,6 +379,28 @@ def test_a_helper_elsewhere_gets_404(client: Client) -> None:
     assert OutboxJob.objects.count() == 0
 
 
+@pytest.mark.parametrize(
+    ("zone", "suggested"),
+    [
+        ("UTC", "2027-05-11T13:00"),
+        ("Asia/Jerusalem", "2027-05-11T16:00"),
+        ("America/Denver", "2027-05-11T07:00"),
+    ],
+)
+def test_the_suggested_time_is_the_venues(
+    owner: Client, clock: list[datetime.datetime], zone: str, suggested: str
+) -> None:
+    """The browser sends it back as venue time, so it must be shown as venue time."""
+    drawing = _physical()
+    Conference.objects.update(time_zone=zone)
+    assert f'value="{suggested}"' in _page(owner, drawing)
+    _tap(owner, Pick.objects.get(), suggested)
+    come_by = datetime.datetime.fromisoformat(
+        OutboxJob.objects.get().payload["come_by"]
+    )
+    assert come_by == NOW + datetime.timedelta(hours=1)
+
+
 def test_deadline_after_midnight_names_the_day(
     owner: Client, clock: list[datetime.datetime]
 ) -> None:

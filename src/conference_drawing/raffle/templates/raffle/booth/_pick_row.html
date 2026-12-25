@@ -30,7 +30,7 @@
           hx-post="{% url 'booth-email-winner' row.pick.pk %}" hx-target="#slot-{{ slot.line.pk }}-{{ slot.number }}" hx-swap="outerHTML">
       {% csrf_token %}
       <label for="come-by-{{ row.pick.pk }}">Not here? Email them to come by</label>
-      <input type="datetime-local" id="come-by-{{ row.pick.pk }}" name="come_by" value="{{ suggested|date:'Y-m-d\TH:i' }}" required>
+      <input type="datetime-local" id="come-by-{{ row.pick.pk }}" name="come_by" value="{{ suggested }}" required>
       <button type="submit" class="secondary">Email winner</button>
     </form>
     {% endif %}

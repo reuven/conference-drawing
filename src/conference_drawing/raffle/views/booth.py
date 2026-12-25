@@ -351,7 +351,8 @@ def _status_context(drawing: Drawing, error: str = "") -> dict[str, object]:
         "drawing": drawing,
         "pending": pending.count(),
         "can_close": drawing.status == Drawing.Status.OPEN and not must_mark,
-        "suggested": to_local(default_deadline(_now(), zone), zone),
+        # Formatted here: a template would turn it back into UTC.
+        "suggested": f"{to_local(default_deadline(_now(), zone), zone):%Y-%m-%dT%H:%M}",
         "error": error,
     }
 
