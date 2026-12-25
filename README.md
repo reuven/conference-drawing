@@ -55,4 +55,11 @@ To report a vulnerability, please do not open a public issue. Use GitHub's
 private vulnerability reporting: on the repository's **Security** tab, choose
 **Report a vulnerability** (a security advisory).
 
-Licensed under the MIT License.
+## License
+
+Copyright (C) 2026 Reuven Lerner. Licensed under the
+[GNU Affero General Public License](LICENSE), version 3 or later. You may run,
+change and share the app, commercially too. If you change it and let people use
+it over a network, you must offer them your changed source: point `SOURCE_URL`
+in `src/conference_drawing/ops.py` at it. Versions before 0.7.0 were released
+under the MIT License.

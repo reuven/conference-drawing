@@ -359,8 +359,8 @@ Before the repository goes public (agreed with Reuven, 2026-12-23):
       what to do about anything found (rewriting history needs their OK).
 - [ ] Review TODO.md, docs/ (specs and plans included), deploy/ and tests for
       Reuven's server, conferences and conversations; move or generalize them.
-- [ ] License: choose one or confirm the one there, and check that vendored
-      files (htmx) and dependencies are compatible.
+- [x] License: AGPL-3.0-or-later from v0.7.0 (Reuven, 2026-12-25); htmx (0BSD)
+      and the direct dependencies are compatible. Earlier versions stay MIT.
 - [ ] README for strangers: what it does, who it's for, screenshots, quick
       start, and where to report bugs and security problems.
 - [ ] Install on a fresh server by following only the written instructions,
