@@ -705,8 +705,9 @@ def test_undo_claim_after_auto_finish_refused_after_wrap_up(
     mark_claimed(pick, now=LATER)
     wrap_up(conf, now=LATER)
     drawing.refresh_from_db()  # a stale copy would be refused as "isn't open"
-    assert undo_rule(drawing).reopen_refusal == "This conference has been wrapped up."
-    assert undo_rule(drawing).can_undo(pick, None) is False
+    rule = undo_rule(drawing, now=NOW)
+    assert rule.reopen_refusal == "This conference has been wrapped up."
+    assert rule.can_undo(pick, None) is False
     with pytest.raises(DrawingError, match=r"^This conference has been wrapped up\.$"):
         undo_last(pick, now=LATER)
     drawing.refresh_from_db()
@@ -724,7 +725,7 @@ def test_another_conference_wrapped_up_does_not_block_undo(
     assert other.pk != drawing.conference_id
     drawing.refresh_from_db()
     assert drawing.status == Drawing.Status.FINISHED
-    assert undo_rule(drawing).can_undo(pick, None) is True
+    assert undo_rule(drawing, now=NOW).can_undo(pick, None) is True
     undo_last(pick, now=LATER)
     drawing.refresh_from_db()
     assert drawing.status == Drawing.Status.OPEN
@@ -738,13 +739,13 @@ def test_undo_rule_matches_undo_last(drawing: Drawing, entrants: list[int]) -> N
     assert replacement is not None
     for stale in (drawing, second):
         stale.refresh_from_db()
-    rule = undo_rule(drawing)
+    rule = undo_rule(drawing, now=NOW)
     assert rule.can_undo(first, None) is True
     assert rule.can_undo(second, replacement) is True
     assert rule.can_undo(third, None) is False  # pending: nothing to undo
     replacement = mark_claimed(replacement, now=LATER)
-    assert undo_rule(drawing).can_undo(second, replacement) is False
-    assert undo_rule(drawing).refusal(second, replacement) == (
+    assert undo_rule(drawing, now=NOW).can_undo(second, replacement) is False
+    assert undo_rule(drawing, now=NOW).refusal(second, replacement) == (
         "The replacement has already been marked."
     )
 

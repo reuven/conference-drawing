@@ -1,6 +1,6 @@
 {% extends "raffle/booth/base.html" %}
 {% block title %}{{ conference.name }}{% endblock %}
-{% block head_extra %}{% if is_owner and drip_pending or is_owner and mail_pending or test.sending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block head_extra %}{% if is_owner and drip_pending or is_owner and mail_pending > mail_stuck or test.sending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url 'booth-home' %}">All conferences</a></p>
 <h1>{{ conference.name }}</h1>
@@ -13,10 +13,11 @@
 <form method="post" action="{% url 'booth-retry-failed' conference.slug %}">
   {% csrf_token %}
   {% if mail_on %}<p class="note">Email to winners: {{ mail_pending }} waiting, {{ mail_failed }} failed</p>{% endif %}
-  {% if mail_pending %}<p class="note" role="status">Sending email. This page updates itself every few seconds.</p>{% endif %}
+  {% if mail_stuck %}<p class="error" role="status">Not getting through: {{ mail_problem }} The app keeps trying. If you fix the account, tap Retry failed.</p>
+  {% elif mail_pending %}<p class="note" role="status">Sending email. This page updates itself every few seconds.</p>{% endif %}
   {% if drip_on %}<p class="note">Drip: {{ drip_pending }} pending, {{ drip_failed }} failed</p>{% endif %}
   {% if drip_pending %}<p class="note" role="status">Sending to Drip. This page updates itself every few seconds.</p>{% endif %}
-  {% if drip_failed or mail_failed %}<button class="tap" type="submit">Retry failed</button>{% endif %}
+  {% if drip_failed or mail_failed or mail_stuck %}<button class="tap" type="submit">Retry failed</button>{% endif %}
 </form>
 {% endif %}{% endif %}
 {% if can_test %}
@@ -33,11 +34,11 @@
 <section>
   <h2>Prizes waiting</h2>
   <ul class="booth-list">
-    {% for pick, come_by, time_up in waiting %}
+    {% for pick, note in waiting %}
     <li>
       <a class="tap" href="{% url 'booth-drawing' pick.prize_line.drawing_id %}#pick-{{ pick.pk }}">
         {{ pick.entrant.name }}: {{ pick.prize_line.prize.title }}
-        <span class="hint">{% if time_up %}time’s up ({{ come_by }}){% elif come_by %}come by {{ come_by }}{% else %}not emailed yet{% endif %}</span>
+        <span class="hint">{{ note }}</span>
       </a>
     </li>
     {% endfor %}

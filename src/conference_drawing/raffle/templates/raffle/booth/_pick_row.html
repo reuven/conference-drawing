@@ -10,6 +10,7 @@
     {% if row.url %}<p class="code"><a href="{{ row.url }}">{{ row.url }}</a></p>{% endif %}
     {% if row.time_up %}<p class="note" role="status">Time’s up: asked to come by {{ row.come_by }}.</p>
     {% elif row.mail == "sending" %}<p class="note" role="status">Sending email…{% if row.come_by %} Asked to come by {{ row.come_by }}.{% endif %}</p>
+    {% elif row.mail == "retrying" %}<p class="error">Email not sent yet. {{ row.mail_problem }} The app keeps trying.</p>
     {% elif row.mail == "sent" %}<p class="note">Emailed.{% if row.come_by %} Asked to come by {{ row.come_by }}.{% endif %}</p>
     {% elif row.mail == "late" %}<p class="error">The email didn’t go out in time.</p>
     {% elif row.mail == "failed" %}<p class="error">Email failed. {{ row.mail_problem }}</p>{% endif %}

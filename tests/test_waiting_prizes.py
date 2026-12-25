@@ -62,8 +62,15 @@ def _started(conf: Conference, quantity: int = 1, entrants: int = 0) -> Drawing:
 def _email(drawing: Drawing) -> list[Pick]:
     """Pretend every pending winner was emailed."""
     pending = Pick.objects.filter(prize_line__drawing=drawing, status=S.PENDING)
-    pending.update(come_by=COME_BY)
+    for pick in pending:
+        _emailed(pick)
     return list(pending.order_by("id"))
+
+
+def _emailed(pick: Pick, status: str = "sent", error: str = "") -> None:
+    Pick.objects.filter(pk=pick.pk).update(come_by=COME_BY)
+    job = enqueue_booth(pick, COME_BY, now=NOW)
+    OutboxJob.objects.filter(pk=job.pk).update(status=status, last_error_class=error)
 
 
 def _closed_waiting(
@@ -115,8 +122,7 @@ def test_close_refuses_when_only_some_were_emailed(
     conf: Conference, settings: Any
 ) -> None:
     drawing = _started(conf, quantity=2, entrants=4)
-    first = Pick.objects.order_by("id")[0]
-    Pick.objects.filter(pk=first.pk).update(come_by=COME_BY)
+    _emailed(Pick.objects.order_by("id")[0])
     with pytest.raises(DrawingError, match=r"^Mark every pick Claimed or Not here"):
         close_drawing(drawing, now=LATER)
     settings.MAIL_HOST, settings.MAIL_FROM = "smtp.invalid", "booth@example.com"
@@ -175,7 +181,7 @@ def test_nothing_is_marked_after_wrap_up(conf: Conference) -> None:
     wrap_up(conf, now=LATER + MINUTE)
     with pytest.raises(DrawingError, match="wrapped up"):
         undo_last(waiting, now=LATER + 2 * MINUTE)
-    assert undo_rule(drawing).refusal(Pick.objects.get(), None) == (
+    assert undo_rule(drawing, now=NOW).refusal(Pick.objects.get(), None) == (
         "This conference has been wrapped up."
     )
 
@@ -247,13 +253,29 @@ def test_a_redrawn_winner_marked_late_can_be_undone_too(conf: Conference) -> Non
     assert _status(replacement) == S.PENDING
 
 
-def test_not_here_stands_once_the_replacement_was_emailed(conf: Conference) -> None:
+@pytest.mark.parametrize(
+    ("status", "error"), [("sent", ""), ("pending", ""), ("pending", "busy")]
+)
+def test_not_here_stands_once_the_replacement_was_emailed(
+    conf: Conference, status: str, error: str
+) -> None:
     _, [waiting] = _closed_waiting(conf)
     replacement = mark_not_here(waiting, now=LATER + MINUTE, rng=rng())
     assert replacement is not None
-    Pick.objects.filter(pk=replacement.pk).update(come_by=COME_BY)
-    with pytest.raises(DrawingError, match=r"^The replacement has already been emai"):
-        undo_last(waiting, now=LATER + 2 * MINUTE)
+    _emailed(replacement, status, error)
+    with pytest.raises(DrawingError, match=r"^The replacement’s email is already on"):
+        undo_last(waiting, now=NOW + MINUTE)
+
+
+def test_not_here_can_be_undone_if_the_replacements_email_failed(
+    conf: Conference,
+) -> None:
+    _, [waiting] = _closed_waiting(conf)
+    replacement = mark_not_here(waiting, now=LATER + MINUTE, rng=rng())
+    assert replacement is not None
+    _emailed(replacement, "failed", "refused")
+    undo_last(waiting, now=LATER + 2 * MINUTE)
+    assert (_status(waiting), _status(replacement)) == (S.PENDING, S.VOID)
 
 
 @pytest.mark.parametrize("status", [S.PENDING, S.CLAIMED, S.DIGITAL])
@@ -328,7 +350,8 @@ class WaitingPrizesProperty(TestCase):
                 elif count := picks.count():
                     pick = picks.order_by("id")[index % count]
                     if op == "email":
-                        picks.filter(pk=pick.pk, status=S.PENDING).update(come_by=now)
+                        if pick.status == S.PENDING:
+                            _emailed(pick, r.choice(["sent", "failed"]))
                     elif op == "claim":
                         mark_claimed(pick, now=now)
                     elif op == "not_here":

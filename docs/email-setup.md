@@ -101,9 +101,11 @@ folder, or bounce back to the sending address, so watch that inbox during a
 conference. If a winner says nothing arrived, the prize's code is in the CSV
 export.
 
-When the mail server is briefly unavailable the app tries again by itself. After
-an error that needs you, such as a wrong password, fix it and tap **Retry
-failed** on the conference's booth page.
+When the mail server refuses or can't be reached, the app tries again by
+itself, waiting longer each time. Meanwhile the booth page says why, and shows a
+digital winner's code so you can hand it over. If it's something you can fix,
+such as a wrong password, fix it and tap **Retry failed** on the conference's
+booth page to send at once.
 
 The app keeps no copy of the emails, but the mail account may keep one in its
 Sent folder. Deleting a conference's entrants doesn't touch that folder.

@@ -19,7 +19,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import Count, F, Q
+from django.db.models import Count, Q
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.template.loader import render_to_string
@@ -59,7 +59,15 @@ from ..drip.outbox import (
 from ..mail import queue
 from ..mail.config import mail_settings
 from ..mail.sender import winner_sender
-from ..mail.state import MailState, failure_reason, mail_state
+from ..mail.state import (
+    TOLD,
+    UNDER_WAY,
+    MailState,
+    failure_reason,
+    mail_state,
+    newest_emails,
+    picks_in,
+)
 from ..mail.wording import format_deadline
 from ..models import (
     AuditEvent,
@@ -133,13 +141,18 @@ class SlotView:
     def look_again(self) -> int:
         """Seconds until these rows should refresh themselves; 0 for never.
 
-        Soon while an email is on its way, and each minute until an emailed
-        winner's time is up. Never otherwise: a row where the operator is
-        choosing a time must not be swapped under their fingers.
+        Soon while an email is on its way, and each minute while one keeps
+        failing or until an emailed winner's time is up. Never otherwise: a row
+        where the operator is choosing a time must not be swapped under their
+        fingers.
         """
         if self.sending:
             return 5
-        return 60 if any(row.come_by and not row.time_up for row in self.rows) else 0
+        slowly = any(
+            row.mail == "retrying" or (row.come_by and not row.time_up)
+            for row in self.rows
+        )
+        return 60 if slowly else 0
 
 
 @dataclass
@@ -252,19 +265,18 @@ def _row(
 ) -> RowView:
     """Describe one pick; a digital code shows only if no email carries it."""
     row = RowView(pick=pick, can_undo=can_undo, mail=mail_state(job, now=now))
-    if job is not None and row.mail == "failed":
+    if job is not None and row.mail in ("failed", "retrying"):
         row.mail_problem = failure_reason(job)
     show_code = (
         sender == Conference.WinnerEmail.NOBODY
-        or row.mail == "failed"
+        or row.mail in ("failed", "retrying")
         or (sender == Conference.WinnerEmail.APP and row.mail == "")
     )
     if pick.status == Pick.Status.PENDING:
-        row.can_email = sender == Conference.WinnerEmail.APP and row.mail not in (
-            "sending",
-            "sent",
+        row.can_email = (
+            sender == Conference.WinnerEmail.APP and row.mail not in UNDER_WAY
         )
-        if pick.come_by is not None and row.mail in ("sending", "sent"):
+        if pick.come_by is not None and row.mail in TOLD:
             conference = line.drawing.conference
             row.come_by = _come_by(pick.come_by, conference, now)
             row.time_up = pick.come_by <= now
@@ -300,12 +312,9 @@ def _build(drawing: Drawing) -> list[LineView]:
             "pick_id", "code"
         )
     )
-    emails = OutboxJob.objects.filter(
-        kind=OutboxJob.Kind.MAIL, pick__prize_line__drawing=drawing
-    )
-    newest_email = {job.pick_id: job for job in emails.order_by("pk")}
+    newest_email = newest_emails(Pick.objects.filter(prize_line__drawing=drawing))
     replacement_of = {p.replaces_id: p for p in picks if p.replaces_id is not None}
-    rule = undo_rule(drawing)
+    rule = undo_rule(drawing, now=now)
     started = drawing.status != Drawing.Status.SCHEDULED
     by_slot: dict[tuple[int, int], list[Pick]] = {}
     for pick in picks:
@@ -345,14 +354,15 @@ def _status_context(drawing: Drawing, error: str = "") -> dict[str, object]:
         prize_line__kind=PrizeLine.Kind.PHYSICAL,
         status=Pick.Status.PENDING,
     )
-    must_mark = pending.filter(come_by__isnull=True).exists()
+    now = _now()
+    must_mark = pending.exclude(pk__in=picks_in(pending, TOLD, now=now)).exists()
     zone = drawing.conference.time_zone
     return {
         "drawing": drawing,
         "pending": pending.count(),
         "can_close": drawing.status == Drawing.Status.OPEN and not must_mark,
         # Formatted here: a template would turn it back into UTC.
-        "suggested": f"{to_local(default_deadline(_now(), zone), zone):%Y-%m-%dT%H:%M}",
+        "suggested": f"{to_local(default_deadline(now, zone), zone):%Y-%m-%dT%H:%M}",
         "error": error,
     }
 
@@ -436,11 +446,11 @@ def _last_test(conf: Conference, now: datetime.datetime) -> TestView | None:
     )
 
 
-def _waiting(conf: Conference, now: datetime.datetime) -> list[tuple[Pick, str, bool]]:
-    """Prizes of closed drawings still to be collected: pick, come by, time's up.
+def _waiting(conf: Conference, now: datetime.datetime) -> list[tuple[Pick, str]]:
+    """Prizes of closed drawings still to be collected, and where each stands.
 
-    Never-emailed winners (redrawn after closing) come first: they know nothing
-    yet. An open drawing's winners aren't here, since they're on its own page.
+    Winners no email has reached come first: they know nothing yet. An open
+    drawing's winners aren't here, since they're on its own page.
     """
     picks = (
         Pick.objects.filter(
@@ -449,14 +459,24 @@ def _waiting(conf: Conference, now: datetime.datetime) -> list[tuple[Pick, str, 
             status=Pick.Status.PENDING,
         )
         .select_related("entrant", "prize_line__prize")
-        .order_by(F("come_by").asc(nulls_first=True), "id")
+        .order_by("come_by", "id")
     )
-    return [
-        (p, _come_by(p.come_by, conf, now), p.come_by <= now)
-        if p.come_by
-        else (p, "", False)
-        for p in picks
-    ]
+    emails = newest_emails(picks)
+    untold: list[tuple[Pick, str]] = []
+    told: list[tuple[Pick, str]] = []
+    for pick in picks:
+        state = mail_state(emails.get(pick.pk), now=now)
+        if state in TOLD and pick.come_by is not None:
+            when = _come_by(pick.come_by, conf, now)
+            late = pick.come_by <= now
+            told.append((pick, f"time’s up ({when})" if late else f"come by {when}"))
+        elif state == "retrying":
+            untold.append((pick, "email not sent yet"))
+        elif state in ("failed", "late"):
+            untold.append((pick, "the email didn’t go out"))
+        else:
+            untold.append((pick, "not emailed yet"))
+    return untold + told
 
 
 @login_required
@@ -472,6 +492,9 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
     if owner:
         extra["can_test"] = mail_settings() is not None
         extra["test"] = _last_test(conf, _now()) if extra["can_test"] else None
+        stuck = queue.stuck(conf) if mail_on else []
+        extra["mail_stuck"] = len(stuck)
+        extra["mail_problem"] = failure_reason(stuck[0]) if stuck else ""
         extra["history"] = _history_counts(conf, [d.pk for d in rows])
     drawings = [
         (d, _local_label(d), _history_label(*extra["history"][d.pk]) if owner else "")
@@ -503,7 +526,7 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
 @login_required
 @require_POST
 def retry_failed(request: HttpRequest, slug: str) -> HttpResponse:
-    """Requeue this conference's failed Drip calls and emails.
+    """Send this conference's failed Drip calls and emails again, and stuck ones.
 
     404 when it uses neither.
     """
@@ -514,6 +537,8 @@ def retry_failed(request: HttpRequest, slug: str) -> HttpResponse:
     count = requeue_failed(
         OutboxJob.objects.filter(conference=conf), now=timezone.now()
     )
+    if app:
+        count += queue.hurry(conf, now=timezone.now())
     messages.success(request, f"Requeued {count} failed job(s).")
     return HttpResponseRedirect(reverse("booth-conference", args=[conf.slug]))
 

@@ -24,13 +24,12 @@ from django.db.models import Sum
 
 from .eligibility import WINNING_STATUSES, eligible_entrant_ids, live_picks
 from .mail.sender import winner_sender
-from .mail.state import mail_state
+from .mail.state import TOLD, UNDER_WAY, mail_state, newest_emails, picks_in
 from .models import (
     AuditEvent,
     Conference,
     CouponCode,
     Drawing,
-    OutboxJob,
     Pick,
     PrizeLine,
 )
@@ -340,12 +339,8 @@ def email_winner(
         raise DrawingError("This conference doesn’t email winners from this app.")
     if come_by <= now:
         raise DrawingError("Choose a time that hasn’t passed yet.")
-    last = (
-        OutboxJob.objects.filter(kind=OutboxJob.Kind.MAIL, pick=pick)
-        .order_by("-pk")
-        .first()
-    )
-    if mail_state(last, now=now) in ("sending", "sent"):
+    last = newest_emails(Pick.objects.filter(pk=pick.pk)).get(pick.pk)
+    if mail_state(last, now=now) in UNDER_WAY:
         return False
     pick.come_by = come_by
     pick.save(update_fields=["come_by"])
@@ -366,13 +361,15 @@ class UndoRule:
 
     The booth asks `can_undo` whether to show the button and `undo_last` raises
     `refusal`, so the two never disagree. `holding` is everyone with a live
-    pick anywhere in the conference.
+    pick anywhere in the conference; `emailed` is this drawing's picks whose
+    email was sent or still may be.
     """
 
     drawing_open: bool
     reopen_refusal: str | None
     closed_at: datetime.datetime | None = None  # set if only waiting prizes can move
     holding: frozenset[int] = frozenset()
+    emailed: frozenset[int] = frozenset()
 
     def stays_closed(self, pick: Pick) -> bool:
         """Whether undoing `pick` leaves its closed drawing closed."""
@@ -395,8 +392,8 @@ class UndoRule:
             return "Nothing to undo."
         if replacement is not None and replacement.status != Pick.Status.PENDING:
             return "The replacement has already been marked."
-        if replacement is not None and replacement.come_by is not None:
-            return "The replacement has already been emailed."
+        if replacement is not None and replacement.pk in self.emailed:
+            return "The replacement’s email is already on its way or sent."
         if pick.entrant_id in self.holding:
             return "They have since won another prize."
         return None
@@ -430,19 +427,24 @@ def _reopen_refusal(drawing: Drawing) -> str | None:
     return None
 
 
-def undo_rule(drawing: Drawing) -> UndoRule:
+def undo_rule(drawing: Drawing, *, now: datetime.datetime) -> UndoRule:
     """The undo rule for `drawing` as the database has it now."""
     holding = frozenset(
         live_picks(drawing.conference).values_list("entrant_id", flat=True)
     )
+    here = Pick.objects.filter(prize_line__drawing=drawing)
+    emailed = picks_in(here, UNDER_WAY, now=now)
     if drawing.status == Drawing.Status.OPEN:
-        return UndoRule(drawing_open=True, reopen_refusal=None, holding=holding)
+        return UndoRule(
+            drawing_open=True, reopen_refusal=None, holding=holding, emailed=emailed
+        )
     refusal = _reopen_refusal(drawing)
     return UndoRule(
         drawing_open=False,
         reopen_refusal=refusal,
         closed_at=drawing.closed_at if refusal == _CLOSED else None,
         holding=holding,
+        emailed=emailed,
     )
 
 
@@ -464,7 +466,7 @@ def undo_last(pick: Pick, *, now: datetime.datetime) -> Pick:
         if previous == Pick.Status.NOT_HERE
         else None
     )
-    rule = undo_rule(drawing)
+    rule = undo_rule(drawing, now=now)
     refusal = rule.refusal(pick, replacement)
     if refusal is not None:
         raise DrawingError(refusal)
@@ -501,9 +503,8 @@ def close_drawing(drawing: Drawing, *, now: datetime.datetime) -> None:
         prize_line__drawing=drawing,
         prize_line__kind=PrizeLine.Kind.PHYSICAL,
         status=Pick.Status.PENDING,
-        come_by__isnull=True,
     )
-    if pending.exists():
+    if pending.exclude(pk__in=picks_in(pending, TOLD, now=now)).exists():
         if winner_sender(drawing.conference) == Conference.WinnerEmail.APP:
             raise DrawingError("Mark or email every winner first.")
         raise DrawingError("Mark every pick Claimed or Not here first.")

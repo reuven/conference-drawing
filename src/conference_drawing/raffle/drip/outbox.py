@@ -202,7 +202,12 @@ def requeue_failed(jobs: QuerySet[OutboxJob], *, now: datetime.datetime) -> int:
             Q(kind__in=DRIP.kinds, conference__use_drip=True)
             | Q(kind=OutboxJob.Kind.MAIL, conference__winner_email=app)
         )
-        .update(status=OutboxJob.Status.PENDING, attempts=0, next_attempt_at=now)
+        .update(
+            status=OutboxJob.Status.PENDING,
+            attempts=0,
+            next_attempt_at=now,
+            last_error_class="",
+        )
     )
 
 

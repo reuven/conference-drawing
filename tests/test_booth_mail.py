@@ -11,7 +11,12 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from conference_drawing.raffle.draw import DrawingError, email_winner, start_drawing
+from conference_drawing.raffle.draw import (
+    DrawingError,
+    close_drawing,
+    email_winner,
+    start_drawing,
+)
 from conference_drawing.raffle.mail import queue
 from conference_drawing.raffle.mail.state import mail_state
 from conference_drawing.raffle.models import (
@@ -115,7 +120,8 @@ def test_drawing_opens_no_connection(
     ("status", "error", "payload", "expected"),
     [
         (S.PENDING, "", {"email": "digital"}, "sending"),
-        (S.PENDING, "busy", {"email": "digital"}, "sending"),
+        (S.PENDING, "busy", {"email": "digital"}, "retrying"),
+        (S.PENDING, "busy", {"come_by": (NOW + HOUR).isoformat()}, "retrying"),
         (S.PENDING, "", {"come_by": (NOW + HOUR).isoformat()}, "sending"),
         (S.PENDING, "busy", {"come_by": NOW.isoformat()}, "late"),
         (S.SENT, "", {"come_by": NOW.isoformat()}, "sent"),
@@ -128,6 +134,23 @@ def test_mail_state(
     status: str, error: str, payload: dict[str, str], expected: str
 ) -> None:
     job = OutboxJob(status=status, last_error_class=error, payload=payload)
+    assert mail_state(job, now=NOW) == expected
+
+
+@pytest.mark.parametrize(
+    ("attempts", "seconds", "expected"),
+    [(1, 1, "sending"), (1, 120, "sending"), (1, 121, "late"), (0, 60, "late")]
+    + [(1, 0, "late")],
+)
+def test_an_email_leaving_as_its_time_passes_is_not_late(
+    attempts: int, seconds: int, expected: str
+) -> None:
+    """The worker may have it in hand: offering another would send two."""
+    job = OutboxJob(
+        payload={"come_by": NOW.isoformat()},
+        attempts=attempts,
+        next_attempt_at=NOW + datetime.timedelta(seconds=seconds),
+    )
     assert mail_state(job, now=NOW) == expected
 
 
@@ -158,6 +181,56 @@ def test_a_digital_row_follows_its_email(owner: Client) -> None:
     assert "Email failed. The mail server refused the message" in page
     assert "AB1" in page
     assert POLL not in page
+
+
+def _stuck(error: str = "login") -> None:
+    """The worker tried, was refused, and will wait two hours."""
+    OutboxJob.objects.update(
+        last_error_class=error,
+        attempts=5,
+        next_attempt_at=timezone.now() + 2 * HOUR,
+    )
+
+
+def test_an_email_that_keeps_failing_says_why_and_shows_the_code(
+    owner: Client,
+) -> None:
+    drawing = _started(owner, "app")
+    _stuck()
+    page = _page(owner, drawing)
+    assert "Email not sent yet. The mail server rejected the username" in page
+    assert "AB1" in page
+    assert "Sending email" not in page
+    assert POLL not in page
+    assert 'hx-trigger="every 60s"' in page
+
+
+def test_the_owner_sees_why_email_is_stuck_and_can_hurry_it(owner: Client) -> None:
+    conf = _started(owner, "app").conference
+    page = _conference_page(owner, conf)
+    assert "Retry failed" not in page
+    _stuck()
+    page = _conference_page(owner, conf)
+    assert "Email to winners: 1 waiting, 0 failed" in page
+    assert "Not getting through: The mail server rejected the username" in page
+    assert "Sending email" not in page
+    assert "http-equiv" not in page
+    assert "Retry failed" in page
+    owner.post(reverse("booth-retry-failed", args=[conf.slug]))
+    job = OutboxJob.objects.get()
+    assert (job.status, job.attempts, job.last_error_class) == (S.PENDING, 0, "")
+    assert job.next_attempt_at <= timezone.now()
+    assert "Sending email" in _conference_page(owner, conf)
+
+
+def test_retry_leaves_an_email_the_worker_may_be_sending(owner: Client) -> None:
+    """Handing it out again while it's being sent would send it twice."""
+    conf = _started(owner, "app").conference
+    lease = timezone.now() + datetime.timedelta(seconds=100)
+    OutboxJob.objects.update(last_error_class="busy", attempts=2, next_attempt_at=lease)
+    owner.post(reverse("booth-retry-failed", args=[conf.slug]))
+    job = OutboxJob.objects.get()
+    assert (job.attempts, job.next_attempt_at) == (2, lease)
 
 
 def test_a_failure_without_a_known_reason_still_says_so(owner: Client) -> None:
@@ -460,8 +533,57 @@ def test_closing_with_waiting_prizes_lists_them(
     links = [f"{_drawing_url(drawing)}#pick-{p.pk}" for p in (second, first)]
     assert page.index(links[0]) < page.index(links[1])
     assert "come by 4:00 PM" in page
+    OutboxJob.objects.update(status=S.SENT)
     clock[0] = NOW + 4 * HOUR
     assert "time’s up" in _conference_page(owner, drawing.conference)
+
+
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [
+        (S.PENDING, "login"),
+        (S.FAILED, "refused"),
+        (S.SKIPPED, "TooLate"),
+        (S.SKIPPED, "NoLongerNeeded"),
+    ],
+)
+def test_a_winner_whose_email_never_went_out_must_be_marked(
+    owner: Client, clock: list[datetime.datetime], status: str, error: str
+) -> None:
+    """Choosing a time isn't telling them; nobody should wait for them."""
+    drawing = _physical()
+    _tap(owner, Pick.objects.get(), "2027-05-11T16:00")
+    assert "Close drawing" in _page(owner, drawing)
+    OutboxJob.objects.update(status=status, last_error_class=error)
+    page = _page(owner, drawing)
+    assert "Close drawing" not in page
+    assert "can still collect" not in page
+    with pytest.raises(DrawingError, match=r"^Mark or email every winner first\.$"):
+        close_drawing(drawing, now=NOW)
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "words"),
+    [
+        (S.PENDING, "", "come by 4:00 PM"),
+        (S.PENDING, "login", "email not sent yet"),
+        (S.FAILED, "refused", "the email didn’t go out"),
+    ],
+)
+def test_a_waiting_prize_says_if_its_email_never_went_out(
+    owner: Client,
+    clock: list[datetime.datetime],
+    status: str,
+    error: str,
+    words: str,
+) -> None:
+    drawing = _physical()
+    _tap(owner, Pick.objects.get(), "2027-05-11T16:00")
+    owner.post(reverse("booth-close", args=[drawing.pk]))
+    OutboxJob.objects.update(status=status, last_error_class=error)
+    page = _conference_page(owner, drawing.conference)
+    assert words in page
+    assert page.count("come by 4:00 PM") == (words == "come by 4:00 PM")
 
 
 def test_a_late_redraw_is_listed_until_marked(

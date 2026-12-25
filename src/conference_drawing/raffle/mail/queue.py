@@ -10,10 +10,11 @@ import datetime
 from collections.abc import Callable
 
 from django.contrib.auth.models import AbstractUser, User
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from ..drip.outbox import (
+    LEASE,
     JobFailed,
     JobSkipped,
     Lane,
@@ -78,14 +79,38 @@ def enqueue_test(
     ]
 
 
-def waiting_count(conference: Conference) -> int:
-    """Count winners' emails not sent yet; the owner's tests don't count."""
+def _waiting(conference: Conference) -> QuerySet[OutboxJob]:
+    """Winners' emails not sent yet; the owner's tests aren't among them."""
     return OutboxJob.objects.filter(
         conference=conference,
         kind=_MAIL,
         status=OutboxJob.Status.PENDING,
         payload__email__in=[DIGITAL, BOOTH],
-    ).count()
+    )
+
+
+def waiting_count(conference: Conference) -> int:
+    """Count winners' emails not sent yet."""
+    return _waiting(conference).count()
+
+
+def stuck(conference: Conference) -> list[OutboxJob]:
+    """Waiting emails the mail server has already refused, newest first."""
+    return list(_waiting(conference).exclude(last_error_class="").order_by("-pk"))
+
+
+def hurry(conference: Conference, *, now: datetime.datetime) -> int:
+    """Try the stuck emails again now, not after their wait of up to two hours.
+
+    For the owner who has just fixed the account. One due within a lease is
+    left alone: the worker may be sending it, and it goes out soon anyway.
+    """
+    return (
+        _waiting(conference)
+        .exclude(last_error_class="")
+        .filter(next_attempt_at__gt=now + LEASE)
+        .update(attempts=0, next_attempt_at=now, last_error_class="")
+    )
 
 
 def latest_test(conference: Conference) -> list[OutboxJob]:
