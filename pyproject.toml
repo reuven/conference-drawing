@@ -1,6 +1,6 @@
 [project]
 name = "conference-drawing"
-version = "0.7.0"
+version = "0.7.1"
 description = "Self-hosted Django app for running prize drawings at a conference booth"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
