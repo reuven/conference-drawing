@@ -12,7 +12,7 @@ type MailState = Literal["", "sending", "sent", "failed", "late"]
 def mail_state(job: OutboxJob | None, *, now: datetime.datetime) -> MailState:
     """Where the newest email about a pick stands; "" if there is none.
 
-    "late" is an email that never left before its own deadline, including
+    "late" is an email that never left before its own deadline, including one
     still waiting for another try: the worker will drop it, so the operator may
     already send a new one.
     """
