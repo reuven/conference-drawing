@@ -1,6 +1,6 @@
 # Email to winners, sent by the app (v0.7.0): design
 
-Status: draft for Reuven's approval, 2026-12-25. Reuven chose the approach (a
+Status: approved by Reuven, 2026-12-25. Reuven chose the approach (a
 second kind of job in the existing outbox). Items marked *(call)* are Claude's
 proposals. Earlier specs stay the authority for everything not changed here.
 
