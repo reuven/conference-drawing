@@ -353,7 +353,16 @@ To consider, not agreed: each needs a design conversation before any code.
       - [x] Built on `release/v0.7.0`, with docs/email-setup.md
       - [x] The mail account is in `.env` (`CD_MAIL_*`) and on the server, 2026-12-25
       - [x] Merged, tagged and deployed 2026-12-25
-      - [ ] "Send me a test email" from the live site, and check both arrive
+      - [x] Test from the live site, 2026-12-25: the booth email arrived; the
+            digital one was refused as phishing (550 5.7.1)
+- [ ] **v0.7.1: emails that don't look like a scam.** Agreed with Reuven,
+      2026-12-25.
+      - [x] New built-in wording in both languages, signed with the owner's name
+      - [x] The mail server's error code on the booth page and in the log
+      - [ ] Reuven approves the wording
+      - [ ] Reuven picks a sending service; don't test through the Rackspace
+            mailbox again
+      - [ ] Merge, tag, deploy, and test through the new service
 
 ## Open-source release
 
