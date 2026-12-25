@@ -224,6 +224,19 @@ def test_giving_up_halfway_cuts_the_connection(ca: Path) -> None:
     assert inbox.messages == []
 
 
+def test_a_bug_while_sending_reaches_the_caller(
+    ca: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The worker records it and moves on; it must not look like a delivery."""
+
+    def broken(self: object) -> None:
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr("django.core.mail.backends.smtp.EmailBackend.open", broken)
+    with smtp_server(ca, Inbox()) as config, pytest.raises(RuntimeError):
+        _send(config)
+
+
 def test_a_goodbye_that_fails_does_not_undo_a_delivery(
     ca: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
