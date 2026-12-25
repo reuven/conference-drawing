@@ -2,12 +2,15 @@ import datetime
 import zoneinfo
 from zoneinfo import ZoneInfo
 
+import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
 from conference_drawing.raffle.timezones import (
     REGIONS,
+    default_deadline,
     group_time_zones,
+    parse_deadline,
     time_zone_choices,
     to_local,
     to_utc,
@@ -135,3 +138,59 @@ def test_to_utc_labels_the_result_utc_not_the_machine_zone() -> None:
     # label itself: stored and logged times must read as UTC.
     result = to_utc(datetime.datetime(2027, 5, 11, 14, 0), LA)
     assert result.tzinfo is UTC
+
+
+def _utc(*parts: int) -> datetime.datetime:
+    return datetime.datetime(*parts, tzinfo=datetime.UTC)  # type: ignore[arg-type,misc]
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (_utc(2027, 5, 11, 14, 0), _utc(2027, 5, 11, 15, 0)),
+        (_utc(2027, 5, 11, 14, 0, 1), _utc(2027, 5, 11, 15, 15)),
+        (_utc(2027, 5, 11, 14, 1), _utc(2027, 5, 11, 15, 15)),
+        (_utc(2027, 5, 11, 23, 30), _utc(2027, 5, 12, 0, 30)),
+    ],
+)
+def test_default_deadline_is_an_hour_on_at_a_quarter(
+    now: datetime.datetime, expected: datetime.datetime
+) -> None:
+    assert default_deadline(now, "UTC") == expected
+
+
+def test_default_deadline_rounds_on_the_local_clock() -> None:
+    """Nepal is 5:45 ahead; its quarters are still quarters."""
+    chosen = default_deadline(_utc(2027, 5, 11, 14, 1), "Asia/Kathmandu")
+    assert to_local(chosen, "Asia/Kathmandu").strftime("%H:%M") == "21:00"
+
+
+def test_deadline_is_read_in_the_conference_zone() -> None:
+    assert parse_deadline("2027-05-11T16:00", "Asia/Jerusalem") == _utc(
+        2027, 5, 11, 13, 0
+    )
+    assert parse_deadline("2027-05-11T16:00:30", "UTC") == _utc(2027, 5, 11, 16, 0, 30)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["", "soon", "2027-05-11", "16:00", "2027-05-11T16:00Z", "2027-13-01T10:00"],
+)
+def test_a_deadline_that_is_not_a_time_is_refused(value: str) -> None:
+    with pytest.raises(ValueError, match=r"^Choose a day and a time\.$"):
+        parse_deadline(value, "UTC")
+
+
+def test_a_time_the_clocks_skip_is_refused() -> None:
+    with pytest.raises(ValueError, match="clocks change"):
+        parse_deadline("2027-03-14T02:30", "America/New_York")
+
+
+@given(st.text(max_size=30), st.sampled_from(["UTC", "Asia/Jerusalem"]))
+@example("9999-12-31T23:59", "America/New_York")
+@example("0001-01-01T00:00", "Asia/Jerusalem")
+def test_parse_deadline_never_crashes(value: str, zone: str) -> None:
+    try:
+        assert parse_deadline(value, zone).tzinfo is not None
+    except ValueError as exc:
+        assert str(exc).endswith(".")  # one of our own sentences
