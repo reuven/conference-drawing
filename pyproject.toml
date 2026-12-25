@@ -125,10 +125,12 @@ only_mutate = [
 # runs the deploy scripts; neither exercises the mutated modules. deploy/ is
 # still copied: test_auth checks that owner_password.sh validates passwords.
 # test_wording scans source text, which mutmut rewrites in mutants/.
+# test_license reads LICENSE and README.md, which aren't copied.
 pytest_add_cli_args = [
     "-m",
     "not e2e",
     "--ignore=tests/deploy",
+    "--ignore=tests/test_license.py",
     "--ignore=tests/test_wording.py",
 ]
 also_copy = ["deploy"]
