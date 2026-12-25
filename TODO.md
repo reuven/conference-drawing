@@ -323,8 +323,10 @@ To consider, not agreed: each needs a design conversation before any code.
       - (b) a separate, follow-up drawing among the people who already won
         something. Suggested default, and first to build: close to today's
         drawing, but `eligible_entrant_ids` leaves out earlier winners, so this
-        drawing must let them in. To settle: how the winner is told, how long
-        they have to answer, and whether someone else is then drawn
+        drawing must let them in. The winner is told by email and has a set
+        time to accept, in days and hours, chosen by the organizer; after that
+        the prize goes to someone else (Reuven, 2026-12-25). To settle:
+        whether the next winner is drawn automatically or by the organizer
       Reuven's possible prizes; the point is a variety:
       - digital: ebook coupons; Bamboo Weekly or LernerPython subscriptions of
         different lengths
