@@ -5,5 +5,6 @@
 <h1>{% translate "Privacy" %}</h1>
 {% if install.owner_name %}<p>{% blocktranslate with owner=install.owner_name %}Run by {{ owner }}.{% endblocktranslate %}</p>{% endif %}
 <p>{% translate "We keep your entry until the organizer deletes it. After that, backup copies are gone within two days, and the web server's record of visits within 14 days." %}</p>
+{% if can_email %}<p>{% translate "If you win a prize, we may email you about it." %}</p>{% endif %}
 {% if note %}<p>{{ note|linebreaksbr }}</p>{% endif %}
 {% endblock %}

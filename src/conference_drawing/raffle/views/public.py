@@ -21,9 +21,11 @@ from django_ratelimit.exceptions import Ratelimited
 
 from ...keyed_hash import keyed_digest
 from ..after import resolve_after
+from ..drip.config import drip_settings
 from ..entry_cap import network_entries_allowed, record_network_entry
 from ..forms import EntriesClosed, EntryForm
 from ..language import attendee_page, keep_language, page_language
+from ..mail.config import mail_settings
 from ..models import Conference, InstallSettings
 from ..schedule import schedule_context
 
@@ -254,4 +256,6 @@ def privacy(request: HttpRequest) -> HttpResponse:
     """Show the built-in retention facts, then the owner's note as escaped text."""
     install = InstallSettings.get()
     note = install.privacy_note_for(translation.get_language() or "en")
-    return render(request, "raffle/privacy.html", {"install": install, "note": note})
+    can_email = mail_settings() is not None or drip_settings() is not None
+    context = {"install": install, "note": note, "can_email": can_email}
+    return render(request, "raffle/privacy.html", context)

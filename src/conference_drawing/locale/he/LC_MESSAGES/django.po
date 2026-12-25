@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: conference-drawing\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 05:13+0000\n"
+"POT-Creation-Date: 2026-12-25 05:30+0000\n"
 "PO-Revision-Date: 2026-12-22 23:45+0200\n"
 "Last-Translator: conference-drawing\n"
 "Language-Team: Hebrew\n"
@@ -38,6 +38,9 @@ msgstr "נא להזין כתובת אימייל תקינה."
 
 msgid "To enter the drawing, please tick this box."
 msgstr "כדי להיכנס להגרלה צריך לאשר קבלת מייל אחרי הכנס."
+
+msgid "If you win, we'll email you about your prize."
+msgstr "אם תזכו, נשלח לכם מייל לגבי הפרס."
 
 msgid "Leave this field empty"
 msgstr "נא להשאיר את השדה הזה ריק"
@@ -256,6 +259,9 @@ msgstr "האתר מופעל על ידי %(owner)s."
 
 msgid "We keep your entry until the organizer deletes it. After that, backup copies are gone within two days, and the web server's record of visits within 14 days."
 msgstr "ההרשמה שלכם נשמרת עד שמארגני ההגרלה מוחקים אותה. אחרי זה עותקי הגיבוי נמחקים תוך יומיים, ותיעוד הביקורים בשרת תוך 14 יום."
+
+msgid "If you win a prize, we may email you about it."
+msgstr "אם תזכו בפרס, ייתכן שנשלח לכם מייל בנושא."
 
 msgid "Please wait"
 msgstr "רגע, בבקשה"

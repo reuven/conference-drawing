@@ -9,6 +9,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils.translation import gettext, gettext_lazy
 
+from .mail.sender import winner_sender
 from .models import Conference, Entrant, InstallSettings, Question
 from .text import (
     drop_direction_marks,
@@ -83,6 +84,10 @@ class EntryForm(forms.Form):
         self.conference = conference
         install = InstallSettings.get()
         self.followup_text = conference.followup_text(install)
+        if winner_sender(conference) != Conference.WinnerEmail.NOBODY:
+            # Part of the wording they agree to, so it is recorded with it.
+            notice = gettext("If you win, we'll email you about your prize.")
+            self.followup_text = f"{self.followup_text} {notice}"
         self.newsletter_text = conference.newsletter_text(install)
         self.fields["followup_ack"].label = self.followup_text
         if self.newsletter_text:
