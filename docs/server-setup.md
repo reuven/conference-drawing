@@ -112,10 +112,15 @@ The install builds whatever this checkout holds, so it must be clean (no
 uncommitted changes). To install a particular release, check out its tag,
 such as `git checkout v0.3.0`.
 
-## 5. Optional: connect Drip
+## 5. Optional: email and Drip
 
-The app hands entrants to [Drip](https://www.drip.com/), which sends the
-emails. To use it, put your Drip account id (digits only) and API key in a
+**Email.** To have the app email winners itself, put a mail account in the
+checkout's `.env`, as described in [Setting up email](email-setup.md). Some
+hosts, DigitalOcean among them, block outgoing email ports by default; that
+page says how to check.
+
+**Drip.** The app can also hand entrants to [Drip](https://www.drip.com/), which
+sends the follow-up after a conference. To use it, put your Drip account id (digits only) and API key in a
 file named `.env` in the checkout:
 
 ```sh
@@ -127,7 +132,7 @@ The install copies both to the server. Set both or neither. The workflows you
 build in Drip, and exactly what the app sends there, are in
 [Setting up Drip](drip-setup.md).
 
-Without Drip the app still works: digital prizes show their code and URL on
+Without either, the app still works: digital prizes show their code and URL on
 your drawing screen and in the CSV export for you to hand over, and wrap-up
 only locks the conference.
 
@@ -215,6 +220,24 @@ ln -sfn venv-<previous> /srv/conference-drawing/venv
 systemctl start conference-drawing-web.socket conference-drawing-web conference-drawing-drip conference-drawing-snapshot.timer
 systemctl restart conference-drawing-web conference-drawing-drip
 ```
+
+### Upgrading to 0.7
+
+0.7 can email winners itself, through an ordinary mail account. Two migrations
+add columns and fill them in. Both are add-only, with database defaults, so 0.6
+still runs on the upgraded database.
+
+- Existing conferences don't change: Drip still emails their digital winners,
+  or nobody does where **Use Drip** is off. To switch one, set up
+  [email](email-setup.md) and choose **This app** for it.
+- Where winners are emailed, the entry form's required checkbox now ends with
+  "If you win, we'll email you about your prize."
+- An upgrade now stops, with the old version still running, if the Drip or
+  mail account in `.env` is incomplete.
+- Rolling back to 0.6 needs no database step, but do it only when
+  `outbox_status.sh` shows nothing pending: 0.6 doesn't know the app's own
+  emails and won't send them. It also can't mark prizes that are still waiting
+  in a closed drawing, so finish those first.
 
 ### Upgrading to 0.6
 
@@ -327,14 +350,17 @@ a new entry, and an alias of an excluded host is not excluded.
 
 ## Changing a setting on the server
 
-An upgrade only **adds** settings the server's `.env` lacks; it never changes
-one that is already there. So a new Drip key, or a move to another domain,
-has to be edited on the server and the app restarted:
+An upgrade copies the Drip keys and the `CD_MAIL_*` mail account from your
+checkout's `.env`, adding new values and replacing changed ones. It never
+removes one, and never touches the server's other settings. So to remove an
+account, or to move to another domain, edit the file on the server and
+restart the app:
 
 ```sh
 ssh you@server
 sudo -u conference-drawing "${EDITOR:-nano}" /srv/conference-drawing/data/.env
-#   change DRIP_API_KEY / DRIP_ACCOUNT_ID, or DJANGO_ALLOWED_HOSTS for a new domain
+#   remove the DRIP_* or CD_MAIL_* lines (also from your checkout's .env),
+#   or change DJANGO_ALLOWED_HOSTS for a new domain
 sudo systemctl restart conference-drawing-web conference-drawing-drip
 ```
 
@@ -484,6 +510,7 @@ with mode 0600.
 | `CD_VERSION_FILE` | none | A JSON file the deploy writes; the footer and `/version` show it. |
 | `DRIP_ACCOUNT_ID` | none | Your Drip account id (digits). Set both Drip values or neither. |
 | `DRIP_API_KEY` | none | Your Drip API key. Without both, the app runs without Drip. |
+| `CD_MAIL_HOST`, `_PORT`, `_SECURITY`, `_USERNAME`, `_PASSWORD`, `_FROM` | none | The mail account winners are emailed from. See [Setting up email](email-setup.md). |
 | `DJANGO_SUPERUSER_USERNAME`, `_EMAIL`, `_PASSWORD` | none | Only for `init --non-interactive`; the deploy passes them to the server over ssh. |
 
 `init` takes `--env-file`, `--domain HOST...`, and `--non-interactive`.
