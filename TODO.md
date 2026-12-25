@@ -254,6 +254,11 @@ English / עברית switch; hrus-2026 is Hebrew, physical prizes only, no newsl
       Reuven (2026-12-23): "we *must* have a nicer, easier-to-use setup page."
       Prompted by hrus-2026 setup needing a screen-by-screen guide to four
       admin screens. The admin stays for users, audit events and the outbox.
+- [ ] Email settings on the setup page, for each installation: mail server,
+      security, username, password, From name and address, and a test button.
+      Today they are per installation too, but only through `.env` and
+      `up.sh` (Reuven, 2026-12-25). Decide in the design how a password typed
+      in the browser is stored; it must never be shown again or logged.
 - [ ] Time zone defaults to the person's own (the browser's), not empty:
       saving hrus-2026-test failed because none was chosen (Reuven, 2026-12-23).
 - [ ] Every drawing time shows its time zone, and "Now" gives the time in the
@@ -346,9 +351,8 @@ To consider, not agreed: each needs a design conversation before any code.
       Design approved 2026-12-25; plan: docs/superpowers/plans/2026-12-25-winner-email.md.
       Agreed with Reuven, 2026-12-25; Drip becomes optional.
       - [x] Built on `release/v0.7.0`, with docs/email-setup.md
-      - [ ] Reuven puts the mail account in `.env` (`CD_MAIL_*`)
-      - [x] Merged, tagged and deployed 2026-12-25; sends nothing until `CD_MAIL_*`
-            is in `.env` and `up.sh` has run again
+      - [x] The mail account is in `.env` (`CD_MAIL_*`) and on the server, 2026-12-25
+      - [x] Merged, tagged and deployed 2026-12-25
       - [ ] "Send me a test email" from the live site, and check both arrive
 
 ## Open-source release
