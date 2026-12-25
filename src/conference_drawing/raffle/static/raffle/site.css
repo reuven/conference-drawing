@@ -80,6 +80,7 @@ textarea {
   border: 2px solid var(--border);
   border-radius: 0.5rem;
 }
+.email-winner button { margin-top: 0.5rem; }
 
 /* Addresses read left to right even in a Hebrew form, flush with its right edge. */
 [dir="rtl"] input[type="email"],
