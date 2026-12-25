@@ -315,7 +315,8 @@ To consider, not agreed: each needs a design conversation before any code.
       Suggested design (Claude, 2026-12-24; Reuven is thinking it over):
       - everyone wins something at once, from a base prize that can't run out
         (Reuven, 2026-12-25: for their booths, a discount on the first n months
-        of LernerPython, n set per conference)
+        of LernerPython, n set per conference; existing subscribers choose a
+        free ebook instead)
       - mid-size prizes released at secret moments spread over the day, each
         won by the next person to spin; no guessing attendance to set odds
       - every spin also enters an end-of-day drawing for the grand prize, whose
