@@ -406,8 +406,12 @@ def test_a_broken_mail_account_stops_an_upgrade_while_the_app_still_runs(
         "runuser",
         {"match": "conference-drawing check --tag conference_drawing", "exit": 1},
     )
+    before = (upgrade.data / ".env").read_text()
     result = upgrade.install(stdin="CD_MAIL_HOST=smtp.invalid\n")
     assert result.returncode != 0
+    # A restart must find the settings the running app was started with.
+    assert (upgrade.data / ".env").read_text() == before
+    assert [p.name for p in upgrade.data.glob(".env*")] == [".env"]
     assert "docs/email-setup.md" in result.stderr
     assert not any(line.startswith("systemctl stop") for line in upgrade.log())
     assert (upgrade.app / "venv").readlink().name.endswith("bbbbbbbbbbbb")

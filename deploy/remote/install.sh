@@ -105,6 +105,7 @@ pre_migrate=""
 stopped=()
 work=""
 restore_dump=""
+trial_env=""
 on_exit() {
 	local status=$? started=""
 	# The ssh session may be gone: no signal or failed write may stop this.
@@ -112,6 +113,7 @@ on_exit() {
 	set +e
 	# A restore's db.dump holds personal data: it never stays behind.
 	[ -z "$restore_dump" ] || as_app rm -f -- "$restore_dump" 2>/dev/null
+	[ -z "$trial_env" ] || as_app rm -f -- "$trial_env" 2>/dev/null
 	if [ "$status" -ne 0 ] && [ "${#stopped[@]}" -gt 0 ]; then
 		if systemctl start "${stopped[@]}" >/dev/null 2>&1; then
 			started="restarted ${stopped[*]}"
@@ -427,7 +429,9 @@ if [ -n "$restore" ]; then
 	prepare_data_dir
 	say "restored $(basename "$restore")"
 fi
-write_env_keys
+# An upgrade tries new settings on a copy first (below): a refused one must not
+# leave them for the running app to pick up at its next restart.
+[ "$upgrade" -eq 1 ] || write_env_keys
 
 say "building the new release beside the running one"
 wheels=("$release"/*.whl)
@@ -460,12 +464,25 @@ check_settings() {
 }
 collected=0
 if [ "$upgrade" -eq 1 ]; then # settings exist, and the old app keeps serving
-	check_settings
+	trial_env="$ENV_FILE.trial"
+	no_symlink "$trial_env"
+	as_app cp -p -- "$ENV_FILE" "$trial_env"
+	(
+		ENV_FILE=$trial_env
+		write_env_keys 2>"$work/trial" || {
+			cat "$work/trial" >&2
+			exit 1
+		}
+		check_settings
+	)
+	as_app rm -f -- "$trial_env"
+	trial_env=""
 	run_app collectstatic --noinput --verbosity 0
 	collected=1
 fi
 
 say "switching to the new release"
+[ "$upgrade" -eq 0 ] || write_env_keys
 # The socket first: while it listens, a request would start the old web app
 # against a database that is being migrated.
 for unit in "$WEB_SOCKET" "$WEB_UNIT" "$DRIP_UNIT" "$SNAPSHOT_TIMER"; do
