@@ -63,5 +63,8 @@ def picks_in(
 
 def failure_reason(job: OutboxJob) -> str:
     """The plain explanation of a failed email, or "" when there isn't one."""
-    known = job.last_error_class in Failure.values
-    return Failure(job.last_error_class).label if known else ""
+    name, _, code = job.last_error_class.partition(" ")
+    if name not in Failure.values:
+        return ""
+    label = Failure(name).label
+    return f"{label} (Code {code})" if code else label

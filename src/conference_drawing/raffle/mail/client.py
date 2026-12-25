@@ -22,6 +22,7 @@ DEADLINE_SECONDS = 45.0
 # Providers whose daily limit is used up answer with a "permanent" 5xx.
 _OVER_LIMIT = re.compile(r"5\.4\.5\b")
 _NEEDS_SIGN_IN = 530
+_ENHANCED_CODE = re.compile(r"[45]\.\d{1,3}\.\d{1,3}(?!\S)", re.ASCII)
 
 
 class Failure(models.TextChoices):
@@ -51,11 +52,15 @@ _PERMANENT = frozenset({Failure.SENDER, Failure.REFUSED})
 
 
 class MailError(Exception):
-    """An email didn't go out. Holds only the reason, never a reply or address."""
+    """An email didn't go out. Holds only the reason, never a reply or address.
 
-    def __init__(self, failure: Failure) -> None:
+    `code` is the numeric part of the server's reply, such as "550 5.7.1".
+    """
+
+    def __init__(self, failure: Failure, code: str = "") -> None:
         super().__init__(failure.value)
         self.failure = failure
+        self.code = code
         self.retryable = failure not in _PERMANENT
 
 
@@ -64,6 +69,22 @@ def _refusal(code: int, reply: bytes | str, otherwise: Failure) -> Failure:
     if code < 500 or _OVER_LIMIT.match(text):
         return Failure.BUSY
     return Failure.LOGIN if code == _NEEDS_SIGN_IN else otherwise
+
+
+def _code_of(exc: Exception) -> str:
+    """The numbers a reply starts with; its words can name the person."""
+    code: int
+    reply: bytes | str
+    match exc:
+        case smtplib.SMTPRecipientsRefused():
+            [(code, reply)] = exc.recipients.values()
+        case smtplib.SMTPResponseException():
+            code, reply = exc.smtp_code, exc.smtp_error
+        case _:
+            return ""
+    text = reply.decode("ascii", "replace") if isinstance(reply, bytes) else reply
+    detail = _ENHANCED_CODE.match(text)
+    return f"{code} {detail[0]}" if detail else str(code)
 
 
 def _failure_of(exc: Exception) -> Failure:
@@ -86,22 +107,22 @@ def _failure_of(exc: Exception) -> Failure:
 
 def _attempt(
     backend: EmailBackend, message: EmailMessage, gave_up: threading.Event
-) -> Failure | None:
+) -> MailError | None:
     """Sign in and send; return why not, or None once the server took it."""
     try:
         try:
             backend.open()
         except UnicodeError:  # smtplib can't encode the username or password
             # Not ValueError: a certificate error is one of those too.
-            return Failure.LOGIN
+            return MailError(Failure.LOGIN)
         if gave_up.is_set():
-            return Failure.UNREACHABLE
+            return MailError(Failure.UNREACHABLE)
         try:
             backend.send_messages([message])
         except ValueError:  # an address that has no form SMTP can carry
-            return Failure.REFUSED
+            return MailError(Failure.REFUSED)
     except OSError as exc:  # smtplib's and ssl's errors are all OSErrors
-        return _failure_of(exc)
+        return MailError(_failure_of(exc), _code_of(exc))
     finally:
         # After delivery a failed goodbye must not count: it would send twice.
         with suppress(OSError):
@@ -155,7 +176,7 @@ def send(
         headers={"Message-ID": message_id, "Auto-Submitted": "auto-generated"},
     )
     gave_up = threading.Event()
-    result: Future[Failure | None] = Future()
+    result: Future[MailError | None] = Future()
 
     def run() -> None:
         try:
@@ -165,11 +186,11 @@ def send(
 
     threading.Thread(target=run, name="mail-send", daemon=True).start()
     try:
-        failure = result.result(timeout=deadline)
+        error = result.result(timeout=deadline)
     except TimeoutError:
         gave_up.set()
         _cut_off(backend)
-        failure = Failure.UNREACHABLE
+        error = MailError(Failure.UNREACHABLE)
     # Raised out here so no reply or address hangs on as the error's context.
-    if failure is not None:
-        raise MailError(failure)
+    if error is not None:
+        raise error

@@ -67,6 +67,7 @@ def test_a_rejected_sign_in(ca: Path) -> None:
         accented = config.model_copy(update={"password": SecretStr("pässword")})
         assert _failure(accented).failure == F.LOGIN
     assert (error.failure, error.retryable) == (F.LOGIN, True)
+    assert error.code.startswith("535")
 
 
 def test_each_network_step_has_its_own_limit(
@@ -91,6 +92,7 @@ def test_each_network_step_has_its_own_limit(
 def test_nothing_listening() -> None:
     error = _failure(account(free_port()))
     assert (error.failure, error.retryable) == (F.UNREACHABLE, True)
+    assert error.code == ""
 
 
 def test_a_host_that_does_not_exist(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -134,6 +136,23 @@ def test_refusals(
     with smtp_server(ca, Inbox(**{step: reply})) as config:
         error = _failure(config)
     assert (error.failure, error.retryable) == (failure, retryable)
+    assert error.code == " ".join(reply.split()[:2])
+
+
+@pytest.mark.parametrize(
+    ("reply", "code"),
+    [
+        ("550 winner@example.com is unknown", "550"),
+        ("550 5.7.1winner no space", "550"),
+        ("550 5.1.1", "550 5.1.1"),
+        ("550 see 5.1.1 below", "550"),
+        ("550 5.1.1234 odd", "550"),
+    ],
+)
+def test_only_numbers_are_kept_from_a_reply(ca: Path, reply: str, code: str) -> None:
+    """The rest of a reply can name the person or quote the message."""
+    with smtp_server(ca, Inbox(RCPT=reply)) as config:
+        assert _failure(config).code == code
 
 
 def test_an_address_that_cannot_be_sent_to(ca: Path) -> None:

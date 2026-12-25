@@ -567,7 +567,7 @@ def test_a_winner_whose_email_never_went_out_must_be_marked(
     [
         (S.PENDING, "", "come by 4:00 PM"),
         (S.PENDING, "login", "email not sent yet"),
-        (S.FAILED, "refused", "the email didn’t go out"),
+        (S.FAILED, "refused 550 5.7.1", "the email didn’t go out"),
     ],
 )
 def test_a_waiting_prize_says_if_its_email_never_went_out(

@@ -182,7 +182,8 @@ def send_job(job: OutboxJob, *, now: datetime.datetime) -> None:
         client.send(config, to, email, message_id=_message_id(job, config))
     except MailError as exc:
         raise JobFailed(
-            exc.failure.value, retryable=exc.retryable and not is_test
+            f"{exc.failure.value} {exc.code}".rstrip(),
+            retryable=exc.retryable and not is_test,
         ) from None
 
 
