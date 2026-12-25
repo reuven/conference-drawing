@@ -99,7 +99,7 @@ def test_refuses_with_pending_jobs(
     OutboxJob.objects.create(
         conference=conference, kind=OutboxJob.Kind.EVENT, payload={"a": 1}
     )
-    with pytest.raises(DrawingError, match="pending"):
+    with pytest.raises(DrawingError, match="still waiting to be sent"):
         delete_entrants(conference, now=NOW)
     assert Entrant.objects.filter(conference=conference).count() == 3
     conference.refresh_from_db()
@@ -426,7 +426,7 @@ def test_confirmation_page_shows_counts_and_failed_jobs(
     )
     body = owner.get(reverse("booth-delete-entrants", args=["pycon"])).content.decode()
     assert "3 entrants" in body
-    assert "1 failed Drip job will be discarded" in body
+    assert "1 message that failed to send will be discarded" in body
     assert Entrant.objects.count() == 3
 
 
@@ -479,7 +479,7 @@ def test_refusal_is_a_message_not_a_500(
         reverse("booth-delete-entrants", args=["pycon"]), {"slug": "pycon"}, follow=True
     )
     assert response.status_code == 200
-    assert "pending" in response.content.decode()
+    assert "still waiting to be sent" in response.content.decode()
     assert Entrant.objects.count() == 3
 
 
