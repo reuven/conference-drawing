@@ -5,7 +5,7 @@
 #   bash remote/install.sh <domain> [--restore <backup.tar.gz>]
 #
 # Secrets arrive on stdin as KEY=value lines (DRIP_API_KEY, DRIP_ACCOUNT_ID,
-# DJANGO_SUPERUSER_USERNAME/EMAIL/PASSWORD), never in argv. Safe to run again:
+# CD_MAIL_*, DJANGO_SUPERUSER_USERNAME/EMAIL/PASSWORD), never in argv. Safe to run again:
 # init only fills in what is missing, then migrates and runs createcachetable.
 #
 # The database is PostgreSQL on the local unix socket. If the server has no
@@ -216,6 +216,7 @@ write_env_keys() {
 	local lines=""
 	[ -z "$drip_api_key" ] || lines+="$(env_line DRIP_API_KEY "$drip_api_key")"$'\n'
 	[ -z "$drip_account_id" ] || lines+="$(env_line DRIP_ACCOUNT_ID "$drip_account_id")"$'\n'
+	lines+=$mail_lines
 	[ -n "$lines" ] || return 0
 	# shellcheck disable=SC2016  # expanded by the app user's bash
 	printf '%s' "$lines" | as_app bash -c '
@@ -451,8 +452,15 @@ export UV_PYTHON_PREFERENCE=only-managed
 	-r "$release/requirements.txt"
 "$uv" pip install --no-deps --compile-bytecode --quiet --python "$new_venv/bin/python" "${wheels[0]}"
 APP_VENV=$new_venv
+# A half-set Drip or mail account would only switch that sender off, so say it
+# here. The check names the setting, never its value.
+check_settings() {
+	run_app check --tag conference_drawing >&2 ||
+		die "fix the setting named above in your .env (see docs/email-setup.md or docs/drip-setup.md), then run up.sh again"
+}
 collected=0
 if [ "$upgrade" -eq 1 ]; then # settings exist, and the old app keeps serving
+	check_settings
 	run_app collectstatic --noinput --verbosity 0
 	collected=1
 fi
@@ -483,7 +491,10 @@ DJANGO_SUPERUSER_USERNAME=$su_username DJANGO_SUPERUSER_EMAIL=$su_email \
 	run_app init --non-interactive --domain "$domain"
 migrating=0
 su_password=""
-[ "$collected" -eq 1 ] || run_app collectstatic --noinput --verbosity 0
+if [ "$collected" -eq 0 ]; then
+	check_settings
+	run_app collectstatic --noinput --verbosity 0
+fi
 previous=""
 [ ! -L "$VENV" ] || previous=$(readlink "$VENV")
 ln -sfn "$(basename "$new_venv")" "$VENV"

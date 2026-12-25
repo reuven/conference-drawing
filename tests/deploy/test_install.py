@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from dotenv import dotenv_values
 
 from tests.deploy.conftest import (
     COMMIT,
@@ -175,6 +176,10 @@ def _canned(active: bool, dump: Path, root: Path) -> dict[str, list[Entry]]:
             },
             {
                 "match": "/bin/conference-drawing collectstatic",
+                "require_env_key": "DJANGO_SECRET_KEY",
+            },
+            {
+                "match": "/bin/conference-drawing check --tag conference_drawing",
                 "require_env_key": "DJANGO_SECRET_KEY",
             },
             {"match": "", "passthrough": True},
@@ -371,6 +376,50 @@ def test_install_replaces_a_changed_drip_key_in_place(server: Server) -> None:
     assert "old-key" not in result.stderr + result.stdout
     assert "new-key" not in result.stderr + result.stdout
     assert [p.name for p in server.data.glob(".env*")] == [".env"]  # no temp left
+
+
+def test_install_writes_replaces_and_keeps_mail_settings(server: Server) -> None:
+    server.data.mkdir(parents=True)
+    env = server.data / ".env"
+    env.write_text(
+        "DJANGO_SECRET_KEY='k'\nCD_MAIL_HOST='old.invalid'\nCD_MAIL_PORT='465'\n"
+    )
+    tricky = "SECRET #1 $HOME \"x\" 'y' = é"
+    stdin = f"CD_MAIL_HOST=new.invalid\nCD_MAIL_PASSWORD={tricky}\n"
+    result = server.install(stdin=stdin)
+    assert result.returncode == 0, result.stderr
+    assert dotenv_values(env) == {
+        "DJANGO_SECRET_KEY": "k",
+        "CD_MAIL_HOST": "new.invalid",
+        "CD_MAIL_PORT": "465",  # not sent, so kept
+        "CD_MAIL_PASSWORD": tricky,
+    }
+    assert "wrote CD_MAIL_PASSWORD" in result.stderr
+    assert "SECRET" not in result.stdout + result.stderr
+    assert not any("SECRET" in line for line in server.log())
+
+
+def test_a_broken_mail_account_stops_an_upgrade_while_the_app_still_runs(
+    upgrade: Server,
+) -> None:
+    upgrade.fakes.prepend(
+        "runuser",
+        {"match": "conference-drawing check --tag conference_drawing", "exit": 1},
+    )
+    result = upgrade.install(stdin="CD_MAIL_HOST=smtp.invalid\n")
+    assert result.returncode != 0
+    assert "docs/email-setup.md" in result.stderr
+    assert not any(line.startswith("systemctl stop") for line in upgrade.log())
+    assert (upgrade.app / "venv").readlink().name.endswith("bbbbbbbbbbbb")
+
+
+def test_a_fresh_install_checks_the_settings_once_init_has_written_them(
+    server: Server,
+) -> None:
+    assert server.install().returncode == 0
+    assert server.index("conference-drawing init") < server.index(
+        "conference-drawing check"
+    )
 
 
 def test_install_leaves_an_unchanged_env_byte_for_byte(server: Server) -> None:
@@ -1099,6 +1148,7 @@ def test_stop_starts_the_socket_again_when_a_drip_job_is_pending(
     assert result.returncode != 0
     assert f"systemctl start {WEB_QUIET}" in upgrade.log()
     assert "systemctl stop conference-drawing-drip.service" not in upgrade.log()
+    assert "a Drip call or an email is still waiting" in result.stderr
 
 
 # --- uninstall -----------------------------------------------------------------

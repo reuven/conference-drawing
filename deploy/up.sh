@@ -31,8 +31,8 @@
 # --restore loads a backup.sh tarball (prizes, prize lines, codes, media) into a
 # fresh install, so a new conference starts with the last one's prizes.
 #
-# Secrets: DRIP_API_KEY and DRIP_ACCOUNT_ID are copied from this checkout's
-# .env (never ~/.env) if present. Test hooks: CD_LAPTOP_ENV_FILE overrides it,
+# Secrets: the Drip keys and the CD_MAIL_* mail account are copied from this
+# checkout's .env (never ~/.env) if present. Test hooks: CD_LAPTOP_ENV_FILE overrides it,
 # CD_UV_SHA256_FILE the uv hash file.
 set -euo pipefail
 # shellcheck source=deploy/lib.sh
@@ -223,7 +223,8 @@ if [ "$(printf '%s' "$server_uv" | cut -d' ' -f1-2)" != "uv $UV_VERSION" ]; then
 fi
 
 # 4. Secrets, collected into a 0600 file that only ever reaches ssh's stdin.
-for key in DRIP_API_KEY DRIP_ACCOUNT_ID; do
+for key in DRIP_API_KEY DRIP_ACCOUNT_ID CD_MAIL_HOST CD_MAIL_PORT \
+	CD_MAIL_SECURITY CD_MAIL_USERNAME CD_MAIL_PASSWORD CD_MAIL_FROM; do
 	value=$(env_value "$laptop_env" "$key")
 	[ -z "$value" ] || printf '%s=%s\n' "$key" "$value" >>"$secrets"
 done

@@ -48,6 +48,15 @@ OWNER_INPUT = (
 )
 DRIP_KEY = "drip-SECRET-key-5678"
 DRIP_ACCOUNT = "acct-SECRET-9012"
+# The password holds all a shell or dotenv could trip over, except a backslash.
+MAIL_ENV = {
+    "CD_MAIL_HOST": "smtp.SECRET.invalid",
+    "CD_MAIL_PORT": "465",
+    "CD_MAIL_SECURITY": "ssl",
+    "CD_MAIL_USERNAME": "user-SECRET@example.invalid",
+    "CD_MAIL_PASSWORD": 'mail-SECRET #1 $HOME "x" = é',
+    "CD_MAIL_FROM": "Our SECRET booth <booth@example.invalid>",
+}
 UV_TARBALL = "uv-x86_64-unknown-linux-gnu.tar.gz"
 UV_URL = f"https://github.com/astral-sh/uv/releases/download/0.13.9/{UV_TARBALL}"
 
@@ -143,6 +152,7 @@ def up(fakes: Fakes) -> Fakes:
     laptop_env.write_text(
         f"DJANGO_SECRET_KEY=dev-only\nDRIP_API_KEY='{DRIP_KEY}'\n"
         f'export DRIP_ACCOUNT_ID="{DRIP_ACCOUNT}"\n'
+        + "".join(f"{key}='{value}'\n" for key, value in MAIL_ENV.items())
     )
     fakes.extra_env["CD_LAPTOP_ENV_FILE"] = str(laptop_env)
     fakes.extra_env["CD_BACKUP_DIR"] = str(fakes.root / "backups")
@@ -553,7 +563,9 @@ def test_up_fails_when_version_commit_differs(up: Fakes) -> None:
 def test_no_secret_values_in_ssh_argv(up: Fakes) -> None:
     result = up.run([UP, HOST, DOMAIN], stdin=OWNER_INPUT)
     assert result.returncode == 0, result.stderr
-    secrets = [DRIP_KEY, DRIP_ACCOUNT, "owner-SECRET-pw-1234"]
+    mail = [v for v in MAIL_ENV.values() if "SECRET" in v]
+    assert len(mail) == 4
+    secrets = [DRIP_KEY, DRIP_ACCOUNT, "owner-SECRET-pw-1234", *mail]
     for call in up.calls():
         for secret in secrets:
             assert all(secret not in arg for arg in call.argv), (call.tool, secret)
@@ -573,12 +585,31 @@ def test_no_secret_values_in_ssh_argv(up: Fakes) -> None:
     assert leftovers == []
 
 
-def test_drip_keys_are_optional(up: Fakes) -> None:
+def test_every_mail_setting_reaches_the_installer_unchanged(up: Fakes) -> None:
+    result = up.run([UP, HOST, DOMAIN], stdin=OWNER_INPUT)
+    assert result.returncode == 0, result.stderr
+    (install,) = [c for c in up.calls("ssh") if "install.sh" in c.key]
+    sent = dict(line.split("=", 1) for line in install.stdin.splitlines())
+    assert {k: v for k, v in sent.items() if k.startswith("CD_MAIL_")} == MAIL_ENV
+
+
+def test_a_backslash_in_the_mail_password_stops_before_any_copy(up: Fakes) -> None:
+    env = up.root / "laptop.env"
+    env.write_text("CD_MAIL_PASSWORD='SECRET\\x'\n")
+    result = up.run([UP, HOST, DOMAIN], stdin=OWNER_INPUT)
+    assert result.returncode != 0
+    assert "CD_MAIL_PASSWORD" in result.stderr
+    assert "SECRET" not in result.stdout + result.stderr
+    assert not up.calls("scp")
+
+
+def test_drip_and_mail_keys_are_optional(up: Fakes) -> None:
     (up.root / "laptop.env").write_text("DJANGO_SECRET_KEY=dev-only\n")
     result = up.run([UP, HOST, DOMAIN], stdin=OWNER_INPUT)
     assert result.returncode == 0, result.stderr
     (install,) = [c for c in up.calls("ssh") if "install.sh" in c.key]
     assert "DRIP_API_KEY" not in install.stdin
+    assert "CD_MAIL" not in install.stdin
 
 
 # --- domain validation and the Caddy site -----------------------------------
