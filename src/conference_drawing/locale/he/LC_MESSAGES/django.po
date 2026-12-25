@@ -138,6 +138,9 @@ msgstr "הגרלת פרסים"
 msgid "Privacy"
 msgstr "פרטיות"
 
+msgid "Source code"
+msgstr "קוד המקור"
+
 #, python-format
 msgid "%(name)s flyer"
 msgstr "עלון – %(name)s"
