@@ -60,14 +60,18 @@ In `.env`, never in the database or admin: `CD_MAIL_HOST`, `CD_MAIL_PORT`,
 
 `Conference.winner_email`: **This app**, **Drip**, or **Nobody**.
 
-- Existing conferences get Drip, so nothing changes for them. The admin form
-  offers "This app" for a new conference when email is configured, else Drip.
+- Existing conferences get Drip, or Nobody where Use Drip is off, so nothing
+  changes for them. The admin form offers "This app" for a new conference when email is configured, else Drip.
 - One function decides the sender for a conference, as `drip_for` does for
   Drip. If the chosen sender isn't configured, codes show at the booth.
 - **Use Drip** still governs wrap-up (newsletter and tags). With it off,
   choosing Drip for winners is refused when saving.
 - With "This app", no `Won raffle prize` event goes to Drip. Wrap-up is
   unchanged.
+- Changing the choice never re-sends anything. App emails still queued when
+  the conference stops using the app, or the mail settings are removed, are
+  retired as failed (`MailOff`), so they can't block deleting entrants. Drip
+  events already queued still go out: each is that winner's only email.
 
 ## The emails
 
@@ -84,9 +88,9 @@ at {conference}. If that wasn't you, ignore this email."
 
 - The owner can replace each subject and body, per conference; blank uses the
   built-in text. Placeholders: `{name}`, `{prize}`, `{code}`, `{link}`,
-  `{conference}`, `{booth}`, `{deadline}`. Saving refuses an unknown one, and a
-  digital text without `{code}` or `{link}` or a booth text without
-  `{deadline}`. Substitution is literal, one pass: a name containing `{code}`
+  `{conference}`, `{booth}`, `{deadline}`. Saving refuses an unknown one, a
+  digital text without `{code}` (`{link}` is optional), and a booth text
+  without `{deadline}`. Substitution is literal, one pass: a name containing `{code}`
   stays as typed. No `str.format`.
 - `{name}` goes through the existing `safe_first_name`; with no usable name the
   greeting has none. Subjects are one line.
@@ -95,6 +99,8 @@ at {conference}. If that wasn't you, ignore this email."
 - If, by then, the pick is void, marked Not here, or (for a booth email)
   claimed, the job is retired unsent as `NoLongerNeeded` and isn't counted as a
   failure.
+- A booth email still unsent at its deadline is retired as `TooLate`: nobody
+  is told at 18:00 to come by 16:00.
 
 ## At the booth
 
@@ -104,13 +110,24 @@ at {conference}. If that wasn't you, ignore this email."
 - The pick stays pending and shows "Emailed. Come by 16:00". After the time it
   shows "Time's up", and the operator taps **Not here** to redraw. Nothing
   redraws by itself. Claimed works before and after the deadline.
-- One such email per pick *(call)*: a second tap, or a second phone, changes
-  nothing.
-- **Waiting must not block the next drawing.** Today a second drawing can't
-  start while one is open. It may now start if every pending pick in the open
-  one has been emailed. A redraw therefore also takes the conference lock
-  first, so nobody can win in two drawings at once. The display shows the
-  drawing started most recently.
+- One sent email per pick *(call)*: a second tap, or a second phone, changes
+  nothing. If the email failed or was too late, the operator can send again
+  with a new time.
+- **Waiting must not block the next drawing.** Two drawings are never open at
+  once; that database rule stays. Instead, **Close** now works when every
+  pending pick has been emailed. The drawing is then finished with prizes
+  waiting: the display moves on, and the next drawing can start.
+- Pending picks in a finished drawing can still be marked, there or from a
+  "Prizes waiting" list on the conference page. Not here redraws from that
+  drawing's original entrants; the new winner can be emailed or marked too.
+  The awarded count is kept up to date. Wrap-up still refuses while any prize
+  is waiting.
+- **Nobody wins twice.** Someone with a waiting prize can't be drawn in another
+  drawing; after Not here they can, as today. A redraw takes the conference
+  lock, as starting does.
+- **Undo** on such a pick returns it to waiting without reopening the drawing.
+  Undoing Not here is refused once the replacement has been emailed, or if the
+  first winner has since been drawn elsewhere. Other undo rules are unchanged.
 - Every pick with an email shows Sending, Sent or Failed. On Failed, the booth
   shows a digital code as it does without Drip. "Sent" means the mail server
   took it, and the docs say so.
@@ -150,10 +167,12 @@ the wording the person agreed to. The privacy page and admin guide say the same.
 
 ## Data
 
-One migration, adding columns with database defaults: `winner_email`, the four
-text fields, the outbox kind, a nullable link from job to pick, and the pick's
-"come by" time. Version 0.6 runs on the new schema, so a rollback needs no
-database step; email jobs still queued then would fail, visibly.
+Migrations only add columns, with database defaults: `winner_email`, the four
+text fields, a nullable link from job to pick, and the pick's "come by" time;
+plus the outbox's new kind and one data step (Nobody where Use Drip is off).
+Version 0.6 runs on the new schema, so a rollback needs no database step. After
+one, email jobs still queued would fail, visibly, and 0.6 can't mark a prize
+waiting in a finished drawing.
 
 Deleting entrants still waits for pending jobs of both kinds, and removes the
 links and "come by" times with the picks. The export gains no column.
@@ -167,7 +186,8 @@ the changed modules. In particular:
   hang and a refused recipient; never a real host
 - properties: substitution never raises and never expands inserted values; no
   typed name or prize title adds a header or a line to the subject
-- two drawings with waiting picks, over two real connections: no double winner
+- a redraw in a closed drawing while another starts, over two real connections:
+  no double winner
 - an end-to-end run at the booth, in both languages
 - before release: one real test email from haifa, sent by Reuven
 
