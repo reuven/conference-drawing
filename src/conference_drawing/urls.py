@@ -63,6 +63,7 @@ urlpatterns = [
     ),
     path("booth/drawing/<int:pk>/close/", booth.close, name="booth-close"),
     path("booth/pick/<int:pk>/claim/", booth.claim, name="booth-claim"),
+    path("booth/pick/<int:pk>/email/", booth.email_pick, name="booth-email-winner"),
     path("booth/pick/<int:pk>/not-here/", booth.not_here, name="booth-not-here"),
     path("booth/pick/<int:pk>/undo/", booth.undo, name="booth-undo"),
     path("booth/<slug:slug>/export.csv", export.export_csv, name="booth-export"),

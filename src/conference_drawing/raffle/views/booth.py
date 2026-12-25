@@ -18,7 +18,7 @@ from typing import Any
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.template.loader import render_to_string
@@ -40,6 +40,7 @@ from ..draw import (
     AlreadyStarted,
     DrawingError,
     close_drawing,
+    email_winner,
     mark_claimed,
     mark_not_here,
     start_drawing,
@@ -57,6 +58,7 @@ from ..drip.outbox import (
 from ..mail import queue
 from ..mail.sender import winner_sender
 from ..mail.state import MailState, failure_reason, mail_state
+from ..mail.wording import format_deadline
 from ..models import (
     AuditEvent,
     Conference,
@@ -68,7 +70,7 @@ from ..models import (
     PrizeLine,
 )
 from ..qr import qr_svg
-from ..timezones import to_local
+from ..timezones import default_deadline, parse_deadline, to_local
 from ..wrapup import counts, wrap_up
 
 _ACTIVE = (Pick.Status.PENDING, Pick.Status.CLAIMED, Pick.Status.DIGITAL)
@@ -77,6 +79,11 @@ _ACTIVE = (Pick.Status.PENDING, Pick.Status.CLAIMED, Pick.Status.DIGITAL)
 def _rng() -> random.Random:
     """Production randomness; tests replace this with a seeded `random.Random`."""
     return secrets.SystemRandom()
+
+
+def _now() -> datetime.datetime:
+    """The clock; tests patch this so nothing mixes a fixed time with the real one."""
+    return timezone.now()
 
 
 def _enqueue(pick: Pick, now: datetime.datetime) -> None:
@@ -101,6 +108,9 @@ class RowView:
     url: str = ""
     mail: MailState = ""
     mail_problem: str = ""
+    can_email: bool = False
+    come_by: str = ""
+    time_up: bool = False
 
 
 @dataclass
@@ -116,6 +126,18 @@ class SlotView:
     def sending(self) -> bool:
         """Whether an email is on its way, so the page should look again soon."""
         return any(row.mail == "sending" for row in self.rows)
+
+    @property
+    def look_again(self) -> int:
+        """Seconds until these rows should refresh themselves; 0 for never.
+
+        Soon while an email is on its way, and each minute until an emailed
+        winner's time is up. Never otherwise: a row where the operator is
+        choosing a time must not be swapped under their fingers.
+        """
+        if self.sending:
+            return 5
+        return 60 if any(row.come_by and not row.time_up for row in self.rows) else 0
 
 
 @dataclass
@@ -235,6 +257,15 @@ def _row(
         or row.mail == "failed"
         or (sender == Conference.WinnerEmail.APP and row.mail == "")
     )
+    if pick.status == Pick.Status.PENDING:
+        row.can_email = sender == Conference.WinnerEmail.APP and row.mail not in (
+            "sending",
+            "sent",
+        )
+        if pick.come_by is not None and row.mail in ("sending", "sent"):
+            conference = line.drawing.conference
+            row.come_by = _come_by(pick.come_by, conference, now)
+            row.time_up = pick.come_by <= now
     if show_code and pick.status == Pick.Status.DIGITAL:
         shared = line.shared_code if line.code_mode == PrizeLine.CodeMode.SHARED else ""
         row.code = codes.get(pick.pk) or shared
@@ -243,11 +274,19 @@ def _row(
     return row
 
 
+def _come_by(
+    moment: datetime.datetime, conference: Conference, now: datetime.datetime
+) -> str:
+    return format_deadline(moment, conference, now=now, language="en")
+
+
 def _build(drawing: Drawing) -> list[LineView]:
     """Read the drawing's lines, copies and picks fresh from the database."""
-    now = timezone.now()
+    now = _now()
     sender = winner_sender(drawing.conference)
-    lines = PrizeLine.objects.filter(drawing=drawing).select_related("prize")
+    lines = PrizeLine.objects.filter(drawing=drawing).select_related(
+        "prize", "drawing__conference"
+    )
     picks = list(
         Pick.objects.filter(prize_line__drawing=drawing)
         .exclude(status=Pick.Status.VOID)
@@ -303,11 +342,14 @@ def _status_context(drawing: Drawing, error: str = "") -> dict[str, object]:
         prize_line__drawing=drawing,
         prize_line__kind=PrizeLine.Kind.PHYSICAL,
         status=Pick.Status.PENDING,
-    ).count()
+    )
+    must_mark = pending.filter(come_by__isnull=True).exists()
+    zone = drawing.conference.time_zone
     return {
         "drawing": drawing,
-        "pending": pending,
-        "can_close": drawing.status == Drawing.Status.OPEN and pending == 0,
+        "pending": pending.count(),
+        "can_close": drawing.status == Drawing.Status.OPEN and not must_mark,
+        "suggested": to_local(default_deadline(_now(), zone), zone),
         "error": error,
     }
 
@@ -353,6 +395,29 @@ def _history_counts(
     return {pk: found.get(pk, (0, 0)) for pk in drawing_ids}
 
 
+def _waiting(conf: Conference, now: datetime.datetime) -> list[tuple[Pick, str, bool]]:
+    """Prizes of closed drawings still to be collected: pick, come by, time's up.
+
+    Never-emailed winners (redrawn after closing) come first: they know nothing
+    yet. An open drawing's winners aren't here, since they're on its own page.
+    """
+    picks = (
+        Pick.objects.filter(
+            prize_line__drawing__conference=conf,
+            prize_line__drawing__status=Drawing.Status.FINISHED,
+            status=Pick.Status.PENDING,
+        )
+        .select_related("entrant", "prize_line__prize")
+        .order_by(F("come_by").asc(nulls_first=True), "id")
+    )
+    return [
+        (p, _come_by(p.come_by, conf, now), p.come_by <= now)
+        if p.come_by
+        else (p, "", False)
+        for p in picks
+    ]
+
+
 @login_required
 @require_GET
 def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
@@ -377,6 +442,7 @@ def conference_page(request: HttpRequest, slug: str) -> HttpResponse:
             "conference": conf,
             "is_owner": owner,
             "drawings": drawings,
+            "waiting": _waiting(conf, _now()),
             "entry_count": Entrant.objects.filter(conference=conf).count(),
             "page_qr": qr_svg(request.build_absolute_uri(request.path)),
             "drip_on": drip_on,
@@ -602,12 +668,11 @@ def _act(
         for s in lv.slots
         if lv.line.pk == pick.prize_line_id and s.number == pick.slot
     )
+    context = _status_context(obj, error)
     body = render_to_string(
-        "raffle/booth/_pick_row.html", {"slot": slot, "drawing": obj}, request
+        "raffle/booth/_pick_row.html", {**context, "slot": slot}, request
     ) + render_to_string(
-        "raffle/booth/_drawing_status.html",
-        {**_status_context(obj, error), "oob": True},
-        request,
+        "raffle/booth/_drawing_status.html", {**context, "oob": True}, request
     )
     return HttpResponse(body)
 
@@ -626,6 +691,29 @@ def claim(request: HttpRequest, pk: int) -> HttpResponse:
 def not_here(request: HttpRequest, pk: int) -> HttpResponse:
     """The winner is absent: pass over them and draw a replacement at once."""
     return _act(request, pk, lambda p: mark_not_here(p, now=timezone.now(), rng=_rng()))
+
+
+@_htmx_login_required(drawing_route=False)
+@require_POST
+@_refresh_on_404
+def email_pick(request: HttpRequest, pk: int) -> HttpResponse:
+    """The winner is absent: email them to come by the time chosen here."""
+    now = _now()
+
+    def send(pick: Pick) -> None:
+        zone = pick.prize_line.drawing.conference.time_zone
+        try:
+            come_by = parse_deadline(request.POST.get("come_by", ""), zone)
+        except ValueError as exc:
+            raise DrawingError(str(exc)) from None
+        email_winner(
+            pick,
+            come_by,
+            now=now,
+            enqueue=lambda p, by: queue.enqueue_booth(p, by, now=now),
+        )
+
+    return _act(request, pk, send)
 
 
 @_htmx_login_required(drawing_route=False)

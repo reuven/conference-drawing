@@ -35,6 +35,7 @@ ROUTES: dict[str, str] = {
     "booth-claim": HELPER,
     "booth-not-here": HELPER,
     "booth-undo": HELPER,
+    "booth-email-winner": HELPER,
     "booth-export": OWNER,
     "booth-wrapup": OWNER,
     "booth-delete-entrants": OWNER,

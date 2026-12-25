@@ -11,6 +11,7 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
+from conference_drawing.raffle.draw import DrawingError, email_winner, start_drawing
 from conference_drawing.raffle.mail import queue
 from conference_drawing.raffle.mail.state import mail_state
 from conference_drawing.raffle.models import (
@@ -244,3 +245,224 @@ def test_helpers_see_no_email_counts(client: Client, owner: Client) -> None:
     conf.helpers.add(helper)
     client.force_login(helper)
     assert "Email to winners" not in _conference_page(client, conf)
+
+
+# --- emailing a physical winner ---------------------------------------------------
+
+
+def _physical(quantity: int = 1, sender: str = "app") -> Drawing:
+    """An open drawing at 14:00 UTC-ish: started now, with its winners pending."""
+    conf = factories.make_conference(winner_email=sender, time_zone="UTC")
+    drawing = factories.make_drawing(conf)
+    factories.make_prize_line(drawing, quantity=quantity)
+    for _ in range(quantity + 2):
+        factories.make_entrant(conf)
+    start_drawing(drawing, now=timezone.now(), rng=random.Random(1))
+    return drawing
+
+
+def _tap(client: Client, pick: Pick, come_by: str, *, htmx: bool = True) -> str:
+    url = reverse("booth-email-winner", args=[pick.pk])
+    headers = {"HX-Request": "true"} if htmx else {}
+    response = client.post(url, {"come_by": come_by}, headers=headers, follow=True)
+    assert response.status_code == 200
+    return response.content.decode()
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> list[datetime.datetime]:
+    """The booth's clock; change `clock[0]` to move it."""
+    now = [NOW]
+    monkeypatch.setattr(booth, "_now", lambda: now[0])
+    return now
+
+
+def test_emailing_a_winner_queues_one_email_however_many_taps(
+    owner: Client, clock: list[datetime.datetime]
+) -> None:
+    drawing = _physical()
+    pick = Pick.objects.get()
+    assert 'value="2027-05-11T13:00"' in _page(owner, drawing)
+    page = _tap(owner, pick, "2027-05-11T16:00")
+    assert "Sending email… Asked to come by 4:00 PM." in page
+    assert "Email winner" not in page
+    _tap(owner, pick, "2027-05-11T17:00")
+    pick.refresh_from_db()
+    assert pick.come_by == NOW + 4 * HOUR
+    job = OutboxJob.objects.get()
+    assert (job.pick, job.payload["email"]) == (pick, "booth")
+    OutboxJob.objects.update(status=S.SENT)
+    _tap(owner, pick, "2027-05-11T17:00")
+    assert OutboxJob.objects.count() == 1
+    assert "Emailed. Asked to come by 4:00 PM." in _page(owner, drawing)
+    clock[0] = NOW + 4 * HOUR
+    assert "Time’s up: asked to come by 4:00 PM." in _page(owner, drawing)
+
+
+@pytest.mark.parametrize(
+    ("value", "words"),
+    [
+        ("", "Choose a day and a time."),
+        ("2027-05-11T12:00", "Choose a time that hasn’t passed yet."),
+        ("2027-05-10T23:00", "Choose a time that hasn’t passed yet."),
+    ],
+)
+@pytest.mark.parametrize("htmx", [True, False])
+def test_a_bad_time_is_refused_in_words(
+    owner: Client, clock: list[datetime.datetime], value: str, words: str, htmx: bool
+) -> None:
+    _physical()
+    pick = Pick.objects.get()
+    assert words in _tap(owner, pick, value, htmx=htmx)
+    pick.refresh_from_db()
+    assert pick.come_by is None
+    assert OutboxJob.objects.count() == 0
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "words"),
+    [
+        (S.FAILED, "sender", "Email failed. The mail server doesn&#x27;t let"),
+        (S.SKIPPED, "TooLate", "The email didn’t go out in time."),
+    ],
+)
+def test_after_a_failure_the_winner_can_be_emailed_again(
+    owner: Client,
+    clock: list[datetime.datetime],
+    status: str,
+    error: str,
+    words: str,
+) -> None:
+    drawing = _physical()
+    pick = Pick.objects.get()
+    _tap(owner, pick, "2027-05-11T13:00")
+    OutboxJob.objects.update(status=status, last_error_class=error)
+    page = _page(owner, drawing)
+    assert words in page
+    assert "Email winner" in page
+    _tap(owner, pick, "2027-05-11T18:00")
+    assert OutboxJob.objects.count() == 2
+    assert "Sending email… Asked to come by 6:00 PM." in _page(owner, drawing)
+
+
+@pytest.mark.parametrize("status", ["claimed", "not_here", "void", "digital"])
+def test_only_a_waiting_winner_can_be_emailed(
+    owner: Client, clock: list[datetime.datetime], status: str
+) -> None:
+    drawing = _physical()
+    pick = Pick.objects.get()
+    Pick.objects.update(status=status)
+    with pytest.raises(DrawingError, match=r"^Already marked\.$"):
+        email_winner(pick, NOW + HOUR, now=NOW, enqueue=_never)
+    assert "Email winner" not in _page(owner, drawing)
+
+
+def _never(*args: Any) -> None:
+    raise AssertionError("queued an email")
+
+
+@pytest.mark.parametrize("sender", ["drip", "nobody"])
+def test_no_button_unless_the_app_sends(owner: Client, sender: str) -> None:
+    drawing = _physical(sender=sender)
+    assert "Email winner" not in _page(owner, drawing)
+    with pytest.raises(DrawingError, match="doesn’t email winners"):
+        email_winner(Pick.objects.get(), NOW + HOUR, now=NOW, enqueue=_never)
+
+
+def test_a_helper_elsewhere_gets_404(client: Client) -> None:
+    _physical()
+    helper = User.objects.create_user("helper")
+    factories.make_conference().helpers.add(helper)
+    client.force_login(helper)
+    url = reverse("booth-email-winner", args=[Pick.objects.get().pk])
+    assert client.post(url, {"come_by": "2027-05-11T16:00"}).status_code == 404
+    assert OutboxJob.objects.count() == 0
+
+
+def test_deadline_after_midnight_names_the_day(
+    owner: Client, clock: list[datetime.datetime]
+) -> None:
+    clock[0] = NOW.replace(hour=23, minute=30)
+    drawing = _physical()
+    assert 'value="2027-05-12T00:30"' in _page(owner, drawing)
+    page = _tap(owner, Pick.objects.get(), "2027-05-12T00:30")
+    assert "Asked to come by Wednesday, May 12, 12:30 AM." in page
+
+
+def test_the_booth_stays_in_english(
+    owner: Client, clock: list[datetime.datetime]
+) -> None:
+    _physical()
+    Conference.objects.update(language="he")
+    page = _tap(owner, Pick.objects.get(), "2027-05-11T16:00")
+    assert "Asked to come by 4:00 PM." in page
+
+
+def test_a_waiting_row_looks_again_for_the_deadline(
+    owner: Client, clock: list[datetime.datetime]
+) -> None:
+    drawing = _physical()
+    assert "hx-trigger" not in _page(owner, drawing)  # would wipe a typed time
+    _tap(owner, Pick.objects.get(), "2027-05-11T16:00")
+    assert POLL in _page(owner, drawing)
+    OutboxJob.objects.update(status=S.SENT)
+    assert 'hx-trigger="every 60s"' in _page(owner, drawing)
+    clock[0] = NOW + 4 * HOUR
+    assert "hx-trigger" not in _page(owner, drawing)
+
+
+# --- prizes waiting -----------------------------------------------------------------
+
+
+def test_closing_with_waiting_prizes_lists_them(
+    owner: Client, clock: list[datetime.datetime]
+) -> None:
+    drawing = _physical(quantity=3)
+    first, second, third = Pick.objects.order_by("id")
+    _tap(owner, first, "2027-05-11T17:00")
+    _tap(owner, second, "2027-05-11T16:00")
+    page = _page(owner, drawing)
+    assert "Open. 3 waiting to be marked." in page
+    assert "Close drawing" not in page
+    owner.post(reverse("booth-claim", args=[third.pk]))
+    page = _page(owner, drawing)
+    assert "Close drawing" in page
+    assert "2 emailed winners can still collect after you close it." in page
+    owner.post(reverse("booth-close", args=[drawing.pk]))
+    page = _page(owner, drawing)
+    assert "Finished. 1 awarded, 2 still waiting." in page
+    assert page.count(">Claimed</button>") == 2
+
+    page = _conference_page(owner, drawing.conference)
+    assert "Prizes waiting" in page
+    links = [f"{_drawing_url(drawing)}#pick-{p.pk}" for p in (second, first)]
+    assert page.index(links[0]) < page.index(links[1])
+    assert "come by 4:00 PM" in page
+    clock[0] = NOW + 4 * HOUR
+    assert "time’s up" in _conference_page(owner, drawing.conference)
+
+
+def test_a_late_redraw_is_listed_until_marked(
+    owner: Client, clock: list[datetime.datetime]
+) -> None:
+    drawing = _physical()
+    pick = Pick.objects.get()
+    _tap(owner, pick, "2027-05-11T16:00")
+    owner.post(reverse("booth-close", args=[drawing.pk]))
+    owner.post(reverse("booth-not-here", args=[pick.pk]))
+    redrawn = Pick.objects.get(replaces=pick)
+    page = _conference_page(owner, drawing.conference)
+    assert f"#pick-{redrawn.pk}" in page
+    assert "not emailed yet" in page
+    owner.post(reverse("booth-claim", args=[redrawn.pk]))
+    assert "Prizes waiting" not in _conference_page(owner, drawing.conference)
+
+
+def test_an_open_drawings_own_winners_are_not_listed(owner: Client) -> None:
+    """They're on the drawing's page, being called right now."""
+    drawing = _physical()
+    assert "Prizes waiting" not in _conference_page(owner, drawing.conference)
+
+
+def _drawing_url(drawing: Drawing) -> str:
+    return reverse("booth-drawing", args=[drawing.pk])

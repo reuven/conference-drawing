@@ -70,6 +70,7 @@ legend {
 input[type="text"],
 input[type="email"],
 input[type="password"],
+input[type="datetime-local"],
 textarea {
   width: 100%;
   padding: 0.75rem;

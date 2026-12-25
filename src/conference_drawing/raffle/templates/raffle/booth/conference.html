@@ -19,6 +19,21 @@
   {% if drip_failed or mail_failed %}<button class="tap" type="submit">Retry failed</button>{% endif %}
 </form>
 {% endif %}{% endif %}
+{% if waiting %}
+<section>
+  <h2>Prizes waiting</h2>
+  <ul class="booth-list">
+    {% for pick, come_by, time_up in waiting %}
+    <li>
+      <a class="tap" href="{% url 'booth-drawing' pick.prize_line.drawing_id %}#pick-{{ pick.pk }}">
+        {{ pick.entrant.name }}: {{ pick.prize_line.prize.title }}
+        <span class="hint">{% if time_up %}time’s up ({{ come_by }}){% elif come_by %}come by {{ come_by }}{% else %}not emailed yet{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 <ul class="booth-list">
   {% for drawing, when, history_note in drawings %}
   <li>
