@@ -25,14 +25,20 @@ class Rendered(NamedTuple):
 
 
 def format_deadline(
-    come_by: datetime.datetime, conference: Conference, *, now: datetime.datetime
+    come_by: datetime.datetime,
+    conference: Conference,
+    *,
+    now: datetime.datetime,
+    language: str = "",
 ) -> str:
     """The time to come by, on the conference's clock; with the day unless today.
+
+    In the conference's language, or in `language` (the booth is in English).
 
     People read this on phones set to any zone, so it always means the time at
     the venue. "Today" is the venue's too.
     """
-    with translation.override(conference.language):
+    with translation.override(language or conference.language):
         local = to_local(come_by, conference.time_zone)
         clock = format_clock(local)
         if local.date() == to_local(now, conference.time_zone).date():

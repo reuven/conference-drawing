@@ -15,6 +15,7 @@ from hypothesis.extra.django import TestCase
 from conference_drawing.raffle.draw import (
     DrawingError,
     close_drawing,
+    email_winner,
     mark_claimed,
     mark_not_here,
     start_drawing,
@@ -22,7 +23,14 @@ from conference_drawing.raffle.draw import (
     undo_rule,
 )
 from conference_drawing.raffle.eligibility import eligible_entrant_ids
-from conference_drawing.raffle.models import Conference, Drawing, Entrant, Pick
+from conference_drawing.raffle.mail.queue import enqueue_booth
+from conference_drawing.raffle.models import (
+    Conference,
+    Drawing,
+    Entrant,
+    OutboxJob,
+    Pick,
+)
 from conference_drawing.raffle.views import display
 from conference_drawing.raffle.wrapup import wrap_up
 
@@ -190,6 +198,21 @@ def test_racing_redraw_and_start_never_picks_one_person_twice(
         live = Pick.objects.filter(status__in=LIVE).values_list("entrant", flat=True)
         assert len(set(live)) == len(live)
         Drawing.objects.all().delete()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_phones_emailing_one_winner_send_one_email(
+    conf: Conference, settings: Any
+) -> None:
+    settings.MAIL_HOST, settings.MAIL_FROM = "smtp.invalid", "booth@example.com"
+    Conference.objects.update(winner_email="app")
+    _started(conf, entrants=2)
+    pick = Pick.objects.get()
+    tap = partial(
+        email_winner, pick, COME_BY, now=NOW, enqueue=partial(enqueue_booth, now=NOW)
+    )
+    assert sorted(str(o) for o in _race(tap, tap)) == ["False", "True"]
+    assert OutboxJob.objects.count() == 1
 
 
 # --- undo ------------------------------------------------------------

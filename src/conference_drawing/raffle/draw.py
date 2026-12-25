@@ -24,7 +24,16 @@ from django.db.models import Sum
 
 from .eligibility import WINNING_STATUSES, eligible_entrant_ids, live_picks
 from .mail.sender import winner_sender
-from .models import AuditEvent, Conference, CouponCode, Drawing, Pick, PrizeLine
+from .mail.state import mail_state
+from .models import (
+    AuditEvent,
+    Conference,
+    CouponCode,
+    Drawing,
+    OutboxJob,
+    Pick,
+    PrizeLine,
+)
 from .timezones import to_local
 
 _SYSTEM_RNG = secrets.SystemRandom()
@@ -308,6 +317,40 @@ def mark_not_here(
         raise AssertionError(f"Pick {pick.pk} is pending on a non-physical line.")
     _audit(drawing, AuditEvent.Kind.NOT_HERE, now, pick)
     return _draw_slot(drawing, line, pick.slot, now=now, rng=rng, replaces=pick)
+
+
+@transaction.atomic
+def email_winner(
+    pick: Pick,
+    come_by: datetime.datetime,
+    *,
+    now: datetime.datetime,
+    enqueue: Callable[[Pick, datetime.datetime], object],
+) -> bool:
+    """Ask an absent physical winner, by email, to come by a given time.
+
+    The pick stays pending. `enqueue` runs inside this transaction, under the
+    pick's lock, so two taps or two phones queue one email: False means one is
+    already on its way or sent. After a failure it can be sent again.
+    """
+    drawing, pick = _lock_for_pick(pick)
+    if pick.status != Pick.Status.PENDING:
+        raise DrawingError("Already marked.")
+    if winner_sender(drawing.conference) != Conference.WinnerEmail.APP:
+        raise DrawingError("This conference doesn’t email winners from this app.")
+    if come_by <= now:
+        raise DrawingError("Choose a time that hasn’t passed yet.")
+    last = (
+        OutboxJob.objects.filter(kind=OutboxJob.Kind.MAIL, pick=pick)
+        .order_by("-pk")
+        .first()
+    )
+    if mail_state(last, now=now) in ("sending", "sent"):
+        return False
+    pick.come_by = come_by
+    pick.save(update_fields=["come_by"])
+    enqueue(pick, come_by)
+    return True
 
 
 @dataclass(frozen=True)
